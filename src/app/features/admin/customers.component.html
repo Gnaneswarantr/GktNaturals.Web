@@ -1,0 +1,114 @@
+<div class="spread">
+  <div>
+    <h2 style="margin: 0">Customers</h2>
+    <p class="muted small" style="margin: 0">Customer accounts, saved addresses and order history.</p>
+  </div>
+  <span class="badge green">{{ total() }} customers</span>
+</div>
+
+<div class="toolbar">
+  <input class="input" placeholder="Search name, mobile or email" [(ngModel)]="search" (keyup.enter)="load(1)" />
+  <button class="btn outline sm" type="button" (click)="load(1)">Search</button>
+</div>
+
+@if (loading()) {
+  <div class="loading"><span class="spinner"></span> Loading customers…</div>
+} @else {
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Customer</th><th>Contact</th><th>Joined</th><th class="num">Orders</th><th class="num">Spent</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+        @for (customer of customers(); track customer.id) {
+          <tr>
+            <td><strong>{{ customer.fullName }}</strong></td>
+            <td class="small">{{ customer.mobile }}<div class="tiny muted">{{ customer.email }}</div></td>
+            <td class="small">{{ customer.createdAt | date: 'dd MMM yyyy' }}</td>
+            <td class="num">{{ customer.orderCount }}</td>
+            <td class="num">{{ customer.totalSpent | currency: 'INR' : 'symbol' : '1.0-0' }}</td>
+            <td><span class="badge" [class.green]="customer.isActive" [class.red]="!customer.isActive">{{ customer.isActive ? 'Active' : 'Inactive' }}</span></td>
+            <td class="actions"><button class="btn ghost sm" type="button" (click)="open(customer.id)">View</button></td>
+          </tr>
+        }
+        @if (customers().length === 0) {
+          <tr><td colspan="7" class="muted small">No customers match this search.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  @if (pages().length > 1) {
+    <nav class="pagination">
+      @for (p of pages(); track p) {
+        <button type="button" [class.active]="p === page()" (click)="load(p)">{{ p }}</button>
+      }
+    </nav>
+  }
+}
+
+@if (detail(); as customer) {
+  <div class="modal-backdrop" (click)="detail.set(null)">
+    <div class="modal" style="width: min(760px, 100%)" (click)="$event.stopPropagation()">
+      <div class="spread">
+        <div>
+          <h3 style="margin: 0">{{ customer.fullName }}</h3>
+          <div class="small muted">{{ customer.mobile }} · {{ customer.email || 'No email' }}</div>
+        </div>
+        <span class="badge" [class.green]="customer.isActive" [class.red]="!customer.isActive">{{ customer.isActive ? 'Active' : 'Inactive' }}</span>
+      </div>
+
+      <div class="grid-3" style="margin: 1rem 0">
+        <div class="kpi"><div class="kpi-label">Orders</div><div class="kpi-value">{{ customer.totalOrders }}</div></div>
+        <div class="kpi"><div class="kpi-label">Lifetime value</div><div class="kpi-value">{{ customer.totalSpent | currency: 'INR' : 'symbol' : '1.0-0' }}</div></div>
+        <div class="kpi"><div class="kpi-label">Joined</div><div class="kpi-value" style="font-size: 1rem">{{ customer.createdAt | date: 'dd MMM yyyy' }}</div></div>
+      </div>
+
+      <h4>Addresses</h4>
+      @if (customer.addresses.length === 0) {
+        <p class="muted small">No saved addresses.</p>
+      } @else {
+        <div class="stack" style="gap: 0.4rem">
+          @for (address of customer.addresses; track address.id) {
+            <div class="small">
+              <strong>{{ address.recipientName }}</strong> @if (address.isDefault) { <span class="badge green">Default</span> }
+              <div class="muted">{{ address.line1 }}, {{ address.city }}, {{ address.state }} — {{ address.pincode }}</div>
+            </div>
+          }
+        </div>
+      }
+
+      <h4 style="margin-top: 1rem">Recent orders</h4>
+      @if (customer.orders.length === 0) {
+        <p class="muted small">This customer has not ordered yet.</p>
+      } @else {
+        <div class="stack" style="gap: 0.35rem">
+          @for (order of customer.orders; track order.id) {
+            <div class="spread small">
+              <a [routerLink]="['/admin/orders', order.id]">{{ order.orderNumber }}</a>
+              <span class="muted">{{ order.placedAt | date: 'dd MMM yyyy' }}</span>
+              <span class="badge">{{ order.status }}</span>
+              <span>{{ order.grandTotal | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
+            </div>
+          }
+        </div>
+      }
+
+      @if (auth.has('customers.manage')) {
+        <div class="divider-line"></div>
+        <div class="field">
+          <label for="notes">Internal notes</label>
+          <textarea id="notes" class="textarea" [(ngModel)]="notes"></textarea>
+        </div>
+        <div class="row" style="justify-content: space-between">
+          <button class="btn outline sm" type="button" (click)="toggleStatus(customer)">
+            {{ customer.isActive ? 'Deactivate account' : 'Reactivate account' }}
+          </button>
+          <button class="btn sm" type="button" (click)="saveNotes(customer)">Save notes</button>
+        </div>
+      }
+
+      <div class="row" style="justify-content: flex-end; margin-top: 0.8rem">
+        <button class="btn ghost sm" type="button" (click)="detail.set(null)">Close</button>
+      </div>
+    </div>
+  </div>
+}

@@ -1,0 +1,61 @@
+<section class="section">
+  <div class="container">
+    <nav class="breadcrumb"><a routerLink="/">Home</a><span>/</span><span>Offers</span></nav>
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">Better together</span>
+        <h1>Combo offers</h1>
+        <p>Kitchen sets and family packs that bring our four staples together at a better price.</p>
+      </div>
+      <a class="btn outline sm" routerLink="/products">Shop individual packs</a>
+    </div>
+
+    @if (loading()) {
+      <div class="loading"><span class="spinner"></span> Loading offers…</div>
+    } @else if (combos().length === 0) {
+      <div class="empty">
+        <h3>No combo offers are running right now</h3>
+        <p>Check back soon, or shop our individual bottles.</p>
+        <a class="btn outline sm" routerLink="/products">Browse products</a>
+      </div>
+    } @else {
+      <div class="grid-2">
+        @for (combo of combos(); track combo.id) {
+          <article class="card" style="overflow: hidden">
+            <div class="combo-card-top">
+              @if (combo.imageUrl) {
+                <img [src]="combo.imageUrl" [alt]="combo.name" loading="lazy" />
+              }
+              <span class="badge gold" style="position: absolute; top: 0.8rem; left: 0.8rem">
+                Save {{ combo.savings | currency: 'INR' : 'symbol' : '1.0-0' }}
+              </span>
+            </div>
+            <div class="panel">
+              <h2 style="font-size: 1.4rem">{{ combo.name }}</h2>
+              <p class="muted small">{{ combo.description }}</p>
+
+              <ul class="combo-items">
+                @for (item of combo.items; track item.variantId) {
+                  <li>
+                    <span>{{ item.productName }} · {{ item.size }}</span>
+                    <span class="muted">× {{ item.quantity }}</span>
+                  </li>
+                }
+              </ul>
+
+              <div class="spread" style="margin-top: 1rem">
+                <div>
+                  <span class="price" style="font-size: 1.5rem">{{ combo.comboPrice | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
+                  <span class="mrp" style="margin-left: 0.4rem">{{ combo.regularPrice | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
+                </div>
+                <button class="btn" type="button" [disabled]="!combo.isAvailable || cart.busy()" (click)="add(combo)">
+                  {{ combo.isAvailable ? 'Add combo to cart' : 'Out of stock' }}
+                </button>
+              </div>
+            </div>
+          </article>
+        }
+      </div>
+    }
+  </div>
+</section>

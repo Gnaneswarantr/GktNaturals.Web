@@ -1,0 +1,70 @@
+<div class="spread">
+  <div>
+    <h2 style="margin: 0">Orders</h2>
+    <p class="muted small" style="margin: 0">Search, filter and open an order to confirm, pack, dispatch or cancel.</p>
+  </div>
+  <span class="badge green">{{ total() }} in this view</span>
+</div>
+
+<div class="toolbar">
+  <input class="input" placeholder="Order number, customer, mobile" [(ngModel)]="search" (keyup.enter)="load(1)" />
+  <select class="select" [(ngModel)]="status" (change)="load(1)">
+    <option value="">All statuses</option>
+    @for (option of statuses; track option) { <option [value]="option">{{ option }}</option> }
+  </select>
+  <select class="select" [(ngModel)]="paymentStatus" (change)="load(1)">
+    <option value="">All payments</option>
+    <option value="Pending">Pending</option>
+    <option value="Paid">Paid</option>
+    <option value="Failed">Failed</option>
+    <option value="Refunded">Refunded</option>
+  </select>
+  <input class="input" type="date" [(ngModel)]="from" (change)="load(1)" />
+  <input class="input" type="date" [(ngModel)]="to" (change)="load(1)" />
+  <button class="btn outline sm" type="button" (click)="load(1)">Apply</button>
+</div>
+
+@if (loading()) {
+  <div class="loading"><span class="spinner"></span> Loading orders…</div>
+} @else {
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Order</th><th>Customer</th><th>Date</th><th class="num">Items</th><th>Payment</th><th>Status</th><th class="num">Total</th><th></th></tr>
+      </thead>
+      <tbody>
+        @for (order of orders(); track order.id) {
+          <tr>
+            <td><a [routerLink]="['/admin/orders', order.id]"><strong>{{ order.orderNumber }}</strong></a></td>
+            <td>
+              <div>{{ order.customerName }}</div>
+              <div class="tiny muted">{{ order.customerMobile }} · {{ order.pincode }}</div>
+            </td>
+            <td class="small">{{ order.placedAt | date: 'dd MMM yy, HH:mm' }}</td>
+            <td class="num">{{ order.itemCount }}</td>
+            <td>
+              <div class="small">{{ order.paymentMethod === 'Cod' ? 'COD' : 'UPI' }}</div>
+              <span class="badge" [class.green]="order.paymentStatus === 'Paid'" [class.amber]="order.paymentStatus === 'Pending'" [class.red]="order.paymentStatus === 'Failed'">{{ order.paymentStatus }}</span>
+            </td>
+            <td>
+              <span class="badge" [class.green]="order.status === 'Delivered'" [class.amber]="order.status === 'Placed' || order.status === 'Confirmed' || order.status === 'Packed'" [class.blue]="order.status === 'Shipped' || order.status === 'OutForDelivery'" [class.red]="order.status === 'Cancelled' || order.status === 'Returned'">{{ order.status }}</span>
+            </td>
+            <td class="num">{{ order.grandTotal | currency: 'INR' : 'symbol' : '1.0-0' }}</td>
+            <td class="actions"><a class="btn ghost sm" [routerLink]="['/admin/orders', order.id]">Open</a></td>
+          </tr>
+        }
+        @if (orders().length === 0) {
+          <tr><td colspan="8" class="muted small">No orders match these filters.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  @if (pages().length > 1) {
+    <nav class="pagination">
+      @for (p of pages(); track p) {
+        <button type="button" [class.active]="p === page()" (click)="load(p)">{{ p }}</button>
+      }
+    </nav>
+  }
+}

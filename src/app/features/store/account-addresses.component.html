@@ -1,0 +1,65 @@
+<div class="card panel">
+  <div class="spread" style="margin-bottom: 1rem">
+    <h2 style="margin: 0; font-size: 1.4rem">Saved addresses</h2>
+    <button class="btn sm" type="button" (click)="startCreate()">{{ editingId() ? 'New address' : 'Add address' }}</button>
+  </div>
+
+  @if (loading()) {
+    <div class="loading"><span class="spinner"></span> Loading addresses…</div>
+  } @else {
+    @if (addresses().length === 0) {
+      <div class="empty">
+        <h3>No saved addresses</h3>
+        <p>Add one now so checkout takes seconds.</p>
+      </div>
+    } @else {
+      <div class="grid-2">
+        @for (address of addresses(); track address.id) {
+          <div class="card panel soft">
+            <div class="spread">
+              <strong>{{ address.recipientName }}</strong>
+              @if (address.isDefault) { <span class="badge green">Default</span> }
+            </div>
+            <div class="small muted" style="margin: 0.3rem 0 0.6rem">
+              {{ address.line1 }}
+              @if (address.line2) {, {{ address.line2 }}}<br />
+              {{ address.city }}, {{ address.state }} — {{ address.pincode }}<br />
+              {{ address.phone }}
+            </div>
+            <div class="row">
+              <button class="linklike" type="button" (click)="edit(address)">Edit</button>
+              @if (!address.isDefault) {
+                <button class="linklike" type="button" (click)="makeDefault(address)">Set default</button>
+              }
+              <button class="linklike danger" type="button" (click)="remove(address)">Delete</button>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  }
+
+  @if (showForm()) {
+    <div class="divider-line"></div>
+    <h3 style="font-size: 1.1rem">{{ editingId() ? 'Edit address' : 'Add a new address' }}</h3>
+    <form [formGroup]="form" (submit)="save($event)">
+      <div class="form-grid">
+        <div class="field"><label for="recipientName">Recipient name</label><input id="recipientName" class="input" formControlName="recipientName" /></div>
+        <div class="field"><label for="phone">Mobile number</label><input id="phone" class="input" formControlName="phone" maxlength="10" inputmode="numeric" /></div>
+        <div class="field full"><label for="line1">Address line 1</label><input id="line1" class="input" formControlName="line1" /></div>
+        <div class="field full"><label for="line2">Address line 2</label><input id="line2" class="input" formControlName="line2" /></div>
+        <div class="field"><label for="landmark">Landmark</label><input id="landmark" class="input" formControlName="landmark" /></div>
+        <div class="field"><label for="city">City</label><input id="city" class="input" formControlName="city" /></div>
+        <div class="field"><label for="state">State</label><input id="state" class="input" formControlName="state" /></div>
+        <div class="field"><label for="pincode">PIN code</label><input id="pincode" class="input" formControlName="pincode" maxlength="6" inputmode="numeric" /></div>
+      </div>
+      <label class="checkbox" style="margin-bottom: 0.8rem">
+        <input type="checkbox" formControlName="isDefault" /> Use as my default address
+      </label>
+      <div class="row">
+        <button class="btn sm" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save address' }}</button>
+        <button class="btn ghost sm" type="button" (click)="cancel()">Cancel</button>
+      </div>
+    </form>
+  }
+</div>

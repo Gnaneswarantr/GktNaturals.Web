@@ -1,0 +1,172 @@
+<section class="section">
+  <div class="container">
+    <nav class="breadcrumb"><a routerLink="/cart">Cart</a><span>/</span><span>Checkout</span></nav>
+    <h1>Checkout</h1>
+
+    @if (loading()) {
+      <div class="loading"><span class="spinner"></span> Preparing checkout…</div>
+    } @else if (!cart.cart() || cart.cart()!.items.length === 0) {
+      <div class="empty">
+        <h3>Your cart is empty</h3>
+        <a class="btn sm" routerLink="/products">Shop products</a>
+      </div>
+    } @else {
+      <div class="step-bar">
+        @for (label of stepLabels; track label; let index = $index) {
+          <div class="step" [class.active]="step() === index + 1" [class.done]="step() > index + 1">
+            <span class="step-index">{{ index + 1 }}</span> {{ label }}
+          </div>
+        }
+      </div>
+
+      <div class="cart-layout">
+        <div class="card panel">
+          @if (step() === 1) {
+            <h2 style="font-size: 1.3rem">Delivery address</h2>
+
+            @if (addresses().length > 0) {
+              <div class="grid" style="gap: 0.7rem; margin-bottom: 1rem">
+                @for (address of addresses(); track address.id) {
+                  <label class="address-card" [class.active]="selectedAddressId() === address.id">
+                    <div class="row" style="gap: 0.5rem">
+                      <input type="radio" name="address" [checked]="selectedAddressId() === address.id" (change)="selectAddress(address)" />
+                      <strong>{{ address.recipientName }}</strong>
+                      @if (address.isDefault) { <span class="badge green">Default</span> }
+                    </div>
+                    <span class="small">{{ address.line1 }}@if (address.line2) {, {{ address.line2 }}}</span>
+                    <span class="small muted">{{ address.city }}, {{ address.state }} — {{ address.pincode }}</span>
+                    <span class="small muted">{{ address.phone }}</span>
+                  </label>
+                }
+              </div>
+            }
+
+            @if (serviceability(); as service) {
+              @if (service.isServiceable) {
+                <div class="alert success">
+                  Delivers to {{ service.zoneName }} in {{ service.estimatedDays }} day{{ service.estimatedDays === 1 ? '' : 's' }} ·
+                  {{ service.deliveryFee === 0 ? 'Free delivery' : (service.deliveryFee | currency: 'INR' : 'symbol' : '1.0-0') + ' delivery' }}
+                </div>
+              } @else {
+                <div class="alert error">We do not deliver to this PIN code yet. Please choose another address.</div>
+              }
+            }
+
+            <div class="divider-line"></div>
+
+            <button class="linklike" type="button" (click)="showAddressForm.set(!showAddressForm())">
+              {{ showAddressForm() ? 'Hide address form' : '+ Add a new address' }}
+            </button>
+
+            @if (showAddressForm()) {
+              <form [formGroup]="addressForm" (submit)="saveAddress($event)" style="margin-top: 1rem">
+                <div class="form-grid">
+                  <div class="field"><label for="recipient">Recipient name</label><input id="recipient" class="input" formControlName="recipientName" /></div>
+                  <div class="field"><label for="phone">Mobile number</label><input id="phone" class="input" formControlName="phone" inputmode="numeric" maxlength="10" /></div>
+                  <div class="field full"><label for="line1">Address line 1</label><input id="line1" class="input" formControlName="line1" /></div>
+                  <div class="field full"><label for="line2">Address line 2</label><input id="line2" class="input" formControlName="line2" /></div>
+                  <div class="field"><label for="landmark">Landmark</label><input id="landmark" class="input" formControlName="landmark" /></div>
+                  <div class="field"><label for="city">City</label><input id="city" class="input" formControlName="city" /></div>
+                  <div class="field"><label for="state">State</label><input id="state" class="input" formControlName="state" /></div>
+                  <div class="field"><label for="pincode">PIN code</label><input id="pincode" class="input" formControlName="pincode" inputmode="numeric" maxlength="6" /></div>
+                </div>
+                <label class="checkbox" style="margin-bottom: 0.8rem">
+                  <input type="checkbox" formControlName="isDefault" /> Make this my default address
+                </label>
+                <button class="btn sm" type="submit" [disabled]="addressForm.invalid || saving()">Save address</button>
+              </form>
+            }
+
+            <div class="row" style="margin-top: 1.4rem; justify-content: space-between">
+              <a class="btn ghost sm" routerLink="/cart">← Back to cart</a>
+              <button class="btn" type="button" [disabled]="!selectedAddressId() || !isServiceable()" (click)="step.set(2)">Continue to payment</button>
+            </div>
+          }
+
+          @if (step() === 2) {
+            <h2 style="font-size: 1.3rem">Payment method</h2>
+            <p class="muted small">All payments are verified on our server before an order is confirmed.</p>
+
+            @if (upiEnabled()) {
+              <label class="pay-option" [class.active]="paymentMethod() === 'Upi'" style="margin-bottom: 0.7rem">
+                <input type="radio" name="payment" value="Upi" [checked]="paymentMethod() === 'Upi'" (change)="paymentMethod.set('Upi')" />
+                <div>
+                  <strong>UPI</strong>
+                  <div class="muted small">Google Pay, PhonePe, Paytm or any UPI app. You will get a payment request after placing the order.</div>
+                </div>
+              </label>
+            }
+
+            @if (codEnabled()) {
+              <label class="pay-option" [class.active]="paymentMethod() === 'Cod'">
+                <input type="radio" name="payment" value="Cod" [checked]="paymentMethod() === 'Cod'" (change)="paymentMethod.set('Cod')" />
+                <div>
+                  <strong>Cash on Delivery</strong>
+                  <div class="muted small">Pay in cash when your order arrives. Available up to ₹{{ codMax() | number: '1.0-0' }}.</div>
+                  @if (codLimitExceeded()) {
+                    <div class="error-text">Your order total is above the Cash on Delivery limit — please pay by UPI.</div>
+                  }
+                </div>
+              </label>
+            }
+
+            <div class="row" style="margin-top: 1.4rem; justify-content: space-between">
+              <button class="btn ghost sm" type="button" (click)="step.set(1)">← Back</button>
+              <button class="btn" type="button" [disabled]="codLimitExceeded()" (click)="step.set(3)">Review order</button>
+            </div>
+          }
+
+          @if (step() === 3) {
+            <h2 style="font-size: 1.3rem">Review and confirm</h2>
+
+            @if (selectedAddress(); as address) {
+              <div class="card panel soft" style="margin-bottom: 1rem">
+                <div class="spread">
+                  <strong>Delivering to {{ address.recipientName }}</strong>
+                  <button class="linklike" type="button" (click)="step.set(1)">Change</button>
+                </div>
+                <div class="small muted">{{ address.line1 }}@if (address.line2) {, {{ address.line2 }}}, {{ address.city }}, {{ address.state }} — {{ address.pincode }}</div>
+                <div class="small muted">{{ address.phone }}</div>
+              </div>
+            }
+
+            <div class="stack" style="gap: 0.4rem">
+              @for (item of cart.cart()!.items; track item.id) {
+                <div class="mini-line">
+                  <span>{{ item.name }} · {{ item.size }} × {{ item.quantity }}</span>
+                  <span>{{ item.lineTotal | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
+                </div>
+              }
+            </div>
+
+            <div class="divider-line"></div>
+            <div class="summary-row"><span>Payment method</span><span>{{ paymentMethod() === 'Cod' ? 'Cash on Delivery' : 'UPI' }}</span></div>
+            <div class="summary-row"><span>Items</span><span>{{ cart.cart()!.itemCount }}</span></div>
+
+            <div class="row" style="margin-top: 1.4rem; justify-content: space-between">
+              <button class="btn ghost sm" type="button" (click)="step.set(2)">← Back</button>
+              <button class="btn gold" type="button" [disabled]="placing()" (click)="placeOrder()">
+                {{ placing() ? 'Placing order…' : 'Place order' }}
+              </button>
+            </div>
+            <p class="hint center" style="margin-top: 0.6rem">By placing the order you agree to our <a routerLink="/page/terms">terms</a>.</p>
+          }
+        </div>
+
+        <aside class="card panel checkout-aside">
+          <h3>Order summary</h3>
+          <div class="summary-row"><span>Subtotal</span><span>{{ cart.cart()!.subTotal | currency: 'INR' : 'symbol' : '1.0-0' }}</span></div>
+          @if (cart.cart()!.discountTotal > 0) {
+            <div class="summary-row" style="color: var(--green)"><span>Discount</span><span>−{{ cart.cart()!.discountTotal | currency: 'INR' : 'symbol' : '1.0-0' }}</span></div>
+          }
+          <div class="summary-row"><span>Delivery</span><span>{{ cart.cart()!.deliveryFee | currency: 'INR' : 'symbol' : '1.0-0' }}</span></div>
+          <div class="summary-row"><span>GST</span><span>{{ cart.cart()!.taxTotal | currency: 'INR' : 'symbol' : '1.0-0' }}</span></div>
+          <div class="summary-row total"><span>Payable</span><span>{{ cart.cart()!.grandTotal | currency: 'INR' : 'symbol' : '1.0-0' }}</span></div>
+          @if (cart.cart()!.couponCode) {
+            <p class="hint">Coupon {{ cart.cart()!.couponCode }} applied</p>
+          }
+        </aside>
+      </div>
+    }
+  </div>
+</section>

@@ -1,0 +1,41 @@
+<section class="section">
+  <div class="container">
+    <div class="card panel auth-card">
+      <span class="eyebrow">Welcome back</span>
+      <h1>Sign in to your account</h1>
+      <p class="muted small">Track orders, save addresses and keep a wishlist.</p>
+
+      @if (error()) {
+        <div class="alert error">{{ error() }}</div>
+      }
+
+      <form [formGroup]="form" (submit)="submit($event)" style="margin-top: 1rem">
+        <div class="field">
+          <label for="identifier">Mobile or email</label>
+          <input id="identifier" class="input" formControlName="mobileOrEmail" autocomplete="username" />
+          @if (form.controls.mobileOrEmail.touched && form.controls.mobileOrEmail.invalid) {
+            <span class="error-text">Enter your mobile number or email.</span>
+          }
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input id="password" class="input" type="password" formControlName="password" autocomplete="current-password" />
+          @if (form.controls.password.touched && form.controls.password.invalid) {
+            <span class="error-text">Enter your password.</span>
+          }
+        </div>
+
+        <button class="btn block" type="submit" [disabled]="loading()">{{ loading() ? 'Signing in…' : 'Sign in' }}</button>
+      </form>
+
+      <p class="small muted center" style="margin-top: 1rem">
+        New to GKT Naturals? <a routerLink="/register">Create an account</a>
+      </p>
+      <div class="alert soft small" style="margin-top: 0.6rem">
+        <strong>Demo accounts</strong><br />
+        Customer · priya@example.com / Customer@123<br />
+        Admin · admin@gktnaturals.in / Admin@123
+      </div>
+    </div>
+  </div>
+</section>

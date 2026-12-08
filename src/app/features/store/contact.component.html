@@ -1,0 +1,67 @@
+<section class="section">
+  <div class="container">
+    <nav class="breadcrumb"><a routerLink="/">Home</a><span>/</span><span>Contact</span></nav>
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">We are a small team</span>
+        <h1>Talk to GKT Naturals</h1>
+        <p>Questions about a bottle, a bulk order or delivery to your PIN code? Write to us and we will reply within one working day.</p>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card panel">
+        <h3>Send an enquiry</h3>
+        <form [formGroup]="form" (submit)="submit($event)">
+          <div class="form-grid">
+            <div class="field">
+              <label for="name">Your name</label>
+              <input id="name" class="input" formControlName="name" />
+              @if (form.controls.name.touched && form.controls.name.invalid) {
+                <span class="error-text">Please enter your name.</span>
+              }
+            </div>
+            <div class="field">
+              <label for="phone">Mobile number</label>
+              <input id="phone" class="input" formControlName="phone" maxlength="10" inputmode="numeric" />
+              @if (form.controls.phone.touched && form.controls.phone.invalid) {
+                <span class="error-text">Enter a valid 10-digit mobile number.</span>
+              }
+            </div>
+            <div class="field full">
+              <label for="email">Email (optional)</label>
+              <input id="email" class="input" type="email" formControlName="email" />
+            </div>
+            <div class="field full">
+              <label for="message">How can we help?</label>
+              <textarea id="message" class="textarea" formControlName="message"></textarea>
+              @if (form.controls.message.touched && form.controls.message.invalid) {
+                <span class="error-text">Please add a few words about your enquiry.</span>
+              }
+            </div>
+          </div>
+          <button class="btn" type="submit" [disabled]="sending()">{{ sending() ? 'Sending…' : 'Send enquiry' }}</button>
+        </form>
+      </div>
+
+      <div class="stack">
+        <div class="card panel">
+          <h3>Reach us directly</h3>
+          <div class="stack" style="gap: 0.6rem">
+            <div><span class="hint">Phone</span><div><a [href]="'tel:' + (store()['SupportPhone'] || '')">{{ store()['SupportPhone'] }}</a></div></div>
+            <div><span class="hint">Email</span><div><a [href]="'mailto:' + (store()['SupportEmail'] || '')">{{ store()['SupportEmail'] }}</a></div></div>
+            <div><span class="hint">Business hours</span><div>{{ store()['BusinessHours'] }}</div></div>
+            <div><span class="hint">Kitchen address</span><div>{{ store()['BusinessAddress'] }}</div></div>
+          </div>
+          <a class="btn gold sm" style="margin-top: 1rem" [href]="'https://wa.me/' + (store()['WhatsAppNumber'] || '')" target="_blank" rel="noopener">
+            Chat on WhatsApp
+          </a>
+        </div>
+        <div class="card panel soft">
+          <h3>Bulk and wholesale</h3>
+          <p class="muted small">We supply 5L and 15L tins to restaurants, bakeries and organic stores across Tamil Nadu. Mention the quantity you need and we will send a rate card.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

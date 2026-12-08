@@ -1,0 +1,28 @@
+<section class="section">
+  <div class="container">
+    <div class="spread" style="margin-bottom: 1.4rem">
+      <div>
+        <span class="eyebrow">My account</span>
+        <h1 style="margin: 0; font-size: 1.9rem">Hello, {{ auth.user()?.fullName?.split(' ')?.[0] }}</h1>
+      </div>
+      <button class="btn outline sm" type="button" (click)="auth.signOut()">Sign out</button>
+    </div>
+
+    <div class="account-shell">
+      <nav class="account-nav" aria-label="Account sections">
+        <a routerLink="/account/overview" routerLinkActive="active">Overview</a>
+        <a routerLink="/account/orders" routerLinkActive="active">Orders</a>
+        <a routerLink="/account/addresses" routerLinkActive="active">Addresses</a>
+        <a routerLink="/account/wishlist" routerLinkActive="active">Wishlist</a>
+        <a routerLink="/account/profile" routerLinkActive="active">Profile</a>
+        @if (auth.isStaff()) {
+          <a routerLink="/admin/dashboard">Admin portal</a>
+        }
+      </nav>
+
+      <div>
+        <router-outlet />
+      </div>
+    </div>
+  </div>
+</section>

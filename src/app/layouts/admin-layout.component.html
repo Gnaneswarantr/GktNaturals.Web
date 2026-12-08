@@ -1,0 +1,89 @@
+<div class="admin-shell">
+  <aside class="admin-sidebar" [class.open]="menuOpen()">
+    <a class="admin-brand" routerLink="/admin/dashboard" (click)="menuOpen.set(false)">
+      <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true">
+        <path d="M16 3C8 7 4 13 4 21c0 4 2 7 5 8 8-2 13-8 14-18 0-3-1-6-3-8-1-1-2-1-4 0Z" fill="#6E9B45" />
+      </svg>
+      <span><strong>GKT Naturals</strong><span>Admin portal</span></span>
+    </a>
+
+    <div class="admin-group">
+      <div class="admin-group-label">Overview</div>
+      <nav class="admin-nav">
+        @if (auth.has('dashboard.view')) {
+          <a routerLink="/admin/dashboard" routerLinkActive="active" (click)="menuOpen.set(false)">Dashboard</a>
+        }
+        @if (auth.has('reports.view')) {
+          <a routerLink="/admin/reports" routerLinkActive="active" (click)="menuOpen.set(false)">Reports</a>
+        }
+      </nav>
+    </div>
+
+    <div class="admin-group">
+      <div class="admin-group-label">Catalogue</div>
+      <nav class="admin-nav">
+        @if (auth.has('catalog.view')) {
+          <a routerLink="/admin/categories" routerLinkActive="active" (click)="menuOpen.set(false)">Categories</a>
+          <a routerLink="/admin/products" routerLinkActive="active" (click)="menuOpen.set(false)">Products</a>
+        }
+        @if (auth.has('inventory.view')) {
+          <a routerLink="/admin/inventory" routerLinkActive="active" (click)="menuOpen.set(false)">Inventory</a>
+        }
+      </nav>
+    </div>
+
+    <div class="admin-group">
+      <div class="admin-group-label">Sales</div>
+      <nav class="admin-nav">
+        @if (auth.has('orders.view')) {
+          <a routerLink="/admin/orders" routerLinkActive="active" (click)="menuOpen.set(false)">Orders</a>
+        }
+        @if (auth.has('customers.view')) {
+          <a routerLink="/admin/customers" routerLinkActive="active" (click)="menuOpen.set(false)">Customers</a>
+        }
+        @if (auth.has('delivery.view')) {
+          <a routerLink="/admin/delivery" routerLinkActive="active" (click)="menuOpen.set(false)">Delivery</a>
+        }
+      </nav>
+    </div>
+
+    <div class="admin-group">
+      <div class="admin-group-label">Marketing</div>
+      <nav class="admin-nav">
+        @if (auth.has('offers.view')) {
+          <a routerLink="/admin/coupons" routerLinkActive="active" (click)="menuOpen.set(false)">Coupons &amp; combos</a>
+          <a routerLink="/admin/content" routerLinkActive="active" (click)="menuOpen.set(false)">Content &amp; reviews</a>
+        }
+      </nav>
+    </div>
+
+    <div class="admin-group">
+      <div class="admin-group-label">Administration</div>
+      <nav class="admin-nav">
+        @if (auth.has('users.view')) {
+          <a routerLink="/admin/users" routerLinkActive="active" (click)="menuOpen.set(false)">Staff &amp; roles</a>
+        }
+        @if (auth.has('settings.view')) {
+          <a routerLink="/admin/settings" routerLinkActive="active" (click)="menuOpen.set(false)">Settings</a>
+        }
+        <a routerLink="/" (click)="menuOpen.set(false)">View storefront</a>
+      </nav>
+    </div>
+  </aside>
+
+  <div class="admin-main">
+    <header class="admin-topbar">
+      <button class="admin-toggle" type="button" (click)="menuOpen.set(!menuOpen())" aria-label="Toggle admin navigation">☰</button>
+      <h1>{{ auth.user()?.role }} workspace</h1>
+      <div class="row" style="margin-left: auto; gap: 0.8rem">
+        <span class="small muted hide-mobile">{{ auth.user()?.fullName }}</span>
+        <a class="btn ghost sm" routerLink="/">Storefront</a>
+        <button class="btn outline sm" type="button" (click)="auth.signOut()">Sign out</button>
+      </div>
+    </header>
+
+    <div class="admin-content">
+      <router-outlet />
+    </div>
+  </div>
+</div>

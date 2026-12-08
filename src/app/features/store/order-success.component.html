@@ -1,0 +1,108 @@
+<section class="section">
+  <div class="container">
+    @if (loading()) {
+      <div class="loading"><span class="spinner"></span> Loading your order…</div>
+    } @else if (!order()) {
+      <div class="empty">
+        <h3>Order not found</h3>
+        <a class="btn sm" routerLink="/account/orders">My orders</a>
+      </div>
+    } @else {
+      @if (order(); as value) {
+        <div class="card panel" style="text-align: center; max-width: 720px; margin: 0 auto 1.5rem">
+          <div style="font-size: 2.6rem">{{ value.paymentStatus === 'Paid' || value.paymentMethod === 'Cod' ? '🌿' : '⏳' }}</div>
+          <h1 style="font-size: 1.9rem">
+            {{ value.paymentMethod === 'Cod' ? 'Order placed' : value.paymentStatus === 'Paid' ? 'Payment received' : 'Almost there' }}
+          </h1>
+          <p class="muted">
+            Order <strong>{{ value.orderNumber }}</strong> · {{ value.placedAt | date: 'dd MMM yyyy, h:mm a' }}
+          </p>
+          <div class="row" style="justify-content: center; gap: 0.5rem">
+            <span class="badge" [class.green]="value.status === 'Delivered'" [class.amber]="value.status !== 'Delivered'">{{ value.status }}</span>
+            <span class="badge" [class.green]="value.paymentStatus === 'Paid'" [class.amber]="value.paymentStatus !== 'Paid'">{{ value.paymentStatus }}</span>
+            <span class="badge blue">{{ value.paymentMethod === 'Cod' ? 'Cash on Delivery' : 'UPI' }}</span>
+          </div>
+
+          @if (value.paymentMethod === 'Upi' && value.paymentStatus !== 'Paid') {
+            <div class="alert info" style="margin-top: 1.2rem; text-align: left">
+              <strong>Complete your UPI payment</strong>
+              <p class="small" style="margin: 0.3rem 0">
+                Amount due {{ value.grandTotal | currency: 'INR' : 'symbol' : '1.0-0' }}. Start the payment, then approve the request in your UPI app.
+              </p>
+              @if (payment(); as session) {
+                <div class="row" style="margin-top: 0.5rem">
+                  <a class="btn sm gold" [href]="session.upiIntent">Open UPI app</a>
+                  <button class="btn sm outline" type="button" (click)="simulate(session)" [disabled]="checking()">
+                    {{ checking() ? 'Checking…' : 'I have paid (sandbox)' }}
+                  </button>
+                </div>
+                <p class="tiny muted" style="margin-top: 0.4rem">Sandbox mode: this confirms the payment through the signed callback used in production.</p>
+              } @else {
+                <button class="btn sm gold" type="button" (click)="payNow()" [disabled]="checking()">Pay with UPI</button>
+              }
+            </div>
+          }
+
+          @if (value.paymentStatus === 'Paid') {
+            <div class="alert success" style="margin-top: 1rem">Payment verified. We are preparing your bottles.</div>
+          }
+
+          <div class="row" style="justify-content: center; margin-top: 1.2rem">
+            <button class="btn outline sm" type="button" (click)="downloadInvoice()">Download invoice</button>
+            <a class="btn sm" routerLink="/account/orders">View all orders</a>
+          </div>
+        </div>
+
+        <div class="grid-2" style="max-width: 960px; margin: 0 auto">
+          <div class="card panel">
+            <h3>Items</h3>
+            <div class="stack" style="gap: 0.5rem">
+              @for (item of value.items; track item.id) {
+                <div class="spread">
+                  <div>
+                    <strong>{{ item.productName }}</strong>
+                    <div class="muted small">{{ item.variantSize }} · {{ item.quantity }} × {{ item.unitPrice | currency: 'INR' : 'symbol' : '1.0-0' }}</div>
+                  </div>
+                  <span>{{ item.lineTotal | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
+                </div>
+              }
+            </div>
+            <div class="divider-line"></div>
+            <div class="summary-row"><span>Subtotal</span><span>{{ value.subTotal | currency: 'INR' : 'symbol' : '1.0-0' }}</span></div>
+            @if (value.discountTotal > 0) {
+              <div class="summary-row"><span>Discount</span><span>−{{ value.discountTotal | currency: 'INR' : 'symbol' : '1.0-0' }}</span></div>
+            }
+            <div class="summary-row"><span>Delivery</span><span>{{ value.deliveryFee | currency: 'INR' : 'symbol' : '1.0-0' }}</span></div>
+            <div class="summary-row"><span>GST</span><span>{{ value.taxTotal | currency: 'INR' : 'symbol' : '1.0-0' }}</span></div>
+            <div class="summary-row total"><span>Total</span><span>{{ value.grandTotal | currency: 'INR' : 'symbol' : '1.0-0' }}</span></div>
+          </div>
+
+          <div class="card panel">
+            <h3>Progress</h3>
+            <ul class="timeline">
+              @for (entry of value.timeline; track entry.changedAt) {
+                <li>
+                  <span class="dot"></span>
+                  <div>
+                    <strong>{{ entry.status }}</strong>
+                    <div class="muted small">{{ entry.note }}</div>
+                    <div class="tiny muted">{{ entry.changedAt | date: 'dd MMM, h:mm a' }}</div>
+                  </div>
+                </li>
+              }
+            </ul>
+            <div class="divider-line"></div>
+            <h4>Delivering to</h4>
+            <div class="small muted">
+              {{ value.shippingAddress.recipientName }}<br />
+              {{ value.shippingAddress.line1 }}
+              @if (value.shippingAddress.line2) {, {{ value.shippingAddress.line2 }} }<br />
+              {{ value.shippingAddress.city }}, {{ value.shippingAddress.state }} — {{ value.shippingAddress.pincode }}<br />
+              {{ value.shippingAddress.phone }}
+            </div>
+          </div>
+        </div>
+      }
+    }
+  </div>
+</section>

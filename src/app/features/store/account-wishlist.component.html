@@ -1,0 +1,39 @@
+<div class="card panel">
+  <div class="spread" style="margin-bottom: 1rem">
+    <h2 style="margin: 0; font-size: 1.4rem">Wishlist</h2>
+    <a class="btn ghost sm" routerLink="/products">Find more products</a>
+  </div>
+
+  @if (loading()) {
+    <div class="loading"><span class="spinner"></span> Loading wishlist…</div>
+  } @else if (items().length === 0) {
+    <div class="empty">
+      <h3>Your wishlist is empty</h3>
+      <p>Tap the heart on any product to save it here.</p>
+      <a class="btn sm" routerLink="/products">Browse products</a>
+    </div>
+  } @else {
+    <div class="grid-2">
+      @for (item of items(); track item.productId) {
+        <div class="card panel soft">
+          <div class="row" style="gap: 0.8rem; align-items: flex-start">
+            @if (item.imageUrl) {
+              <img class="thumb" style="width: 72px; height: 72px" [src]="item.imageUrl" [alt]="item.name" />
+            }
+            <div class="grow">
+              <a [routerLink]="['/product', item.slug]"><strong>{{ item.name }}</strong></a>
+              <div class="price" style="font-size: 1rem">{{ item.price | currency: 'INR' : 'symbol' : '1.0-0' }}</div>
+              <div class="small" [class.muted]="item.inStock">
+                {{ item.inStock ? 'In stock' : 'Out of stock' }}
+              </div>
+            </div>
+          </div>
+          <div class="row" style="margin-top: 0.7rem">
+            <a class="btn sm" [routerLink]="['/product', item.slug]">View product</a>
+            <button class="linklike danger" type="button" (click)="remove(item.productId)">Remove</button>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>

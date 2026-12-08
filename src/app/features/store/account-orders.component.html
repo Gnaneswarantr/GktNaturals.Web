@@ -1,0 +1,54 @@
+<div class="card panel">
+  <div class="spread" style="margin-bottom: 1rem">
+    <h2 style="margin: 0; font-size: 1.4rem">Order history</h2>
+    <div class="chips">
+      @for (option of filters; track option.value) {
+        <button class="chip" type="button" [class.active]="status() === option.value" (click)="setStatus(option.value)">
+          {{ option.label }}
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (loading()) {
+    <div class="loading"><span class="spinner"></span> Loading orders…</div>
+  } @else if (orders().length === 0) {
+    <div class="empty">
+      <h3>No orders here yet</h3>
+      <p>When you place an order it will show up with live status.</p>
+      <a class="btn sm" routerLink="/products">Shop products</a>
+    </div>
+  } @else {
+    <div class="stack" style="gap: 0.7rem">
+      @for (order of orders(); track order.id) {
+        <a class="order-card" [routerLink]="['/account/orders', order.id]">
+          <div class="spread">
+            <div>
+              <strong>{{ order.orderNumber }}</strong>
+              <div class="small muted">{{ order.placedAt | date: 'dd MMM yyyy, h:mm a' }}</div>
+            </div>
+            <div class="right">
+              <div class="price">{{ order.grandTotal | currency: 'INR' : 'symbol' : '1.0-0' }}</div>
+              <div class="small muted">{{ order.itemCount }} item{{ order.itemCount === 1 ? '' : 's' }}</div>
+            </div>
+          </div>
+          <div class="row" style="gap: 0.4rem">
+            <span class="badge" [class.green]="order.status === 'Delivered'" [class.amber]="order.status === 'Placed' || order.status === 'Confirmed'" [class.blue]="order.status === 'Shipped' || order.status === 'OutForDelivery'" [class.red]="order.status === 'Cancelled'">
+              {{ order.status }}
+            </span>
+            <span class="badge" [class.green]="order.paymentStatus === 'Paid'" [class.amber]="order.paymentStatus === 'Pending'">{{ order.paymentStatus }}</span>
+            <span class="badge">{{ order.paymentMethod === 'Cod' ? 'COD' : 'UPI' }}</span>
+          </div>
+        </a>
+      }
+    </div>
+
+    @if (pages().length > 1) {
+      <nav class="pagination">
+        @for (p of pages(); track p) {
+          <button type="button" [class.active]="p === page()" (click)="goTo(p)">{{ p }}</button>
+        }
+      </nav>
+    }
+  }
+</div>

@@ -1,0 +1,141 @@
+@if (loading()) {
+  <div class="loading"><span class="spinner"></span> Loading order…</div>
+} @else if (!detail()) {
+  <div class="empty"><h3>Order not found</h3><a class="btn sm" routerLink="/admin/orders">Back to orders</a></div>
+} @else {
+  @if (detail(); as data) {
+    <div class="spread">
+      <div>
+        <a class="linklike" routerLink="/admin/orders">← Orders</a>
+        <h2 style="margin: 0.3rem 0 0">{{ data.order.orderNumber }}</h2>
+        <p class="muted small" style="margin: 0">{{ data.order.placedAt | date: 'dd MMM yyyy, h:mm a' }} · {{ data.customer.fullName }} · {{ data.customer.mobile }}</p>
+      </div>
+      <div class="row" style="gap: 0.4rem">
+        <span class="badge" [class.green]="data.order.status === 'Delivered'" [class.amber]="data.order.status === 'Placed'" [class.blue]="data.order.status === 'Shipped'">{{ data.order.status }}</span>
+        <span class="badge" [class.green]="data.order.paymentStatus === 'Paid'" [class.amber]="data.order.paymentStatus === 'Pending'">{{ data.order.paymentStatus }}</span>
+        <button class="btn outline sm" type="button" (click)="downloadInvoice()">Invoice</button>
+      </div>
+    </div>
+
+    <div class="split">
+      <div class="stack">
+        <div class="card panel">
+          <h3 style="margin-top: 0">Items</h3>
+          <div class="table-wrap">
+            <table class="table" style="min-width: 480px">
+              <thead><tr><th>Item</th><th>SKU</th><th class="num">Qty</th><th class="num">Price</th><th class="num">Total</th></tr></thead>
+              <tbody>
+                @for (item of data.order.items; track item.id) {
+                  <tr>
+                    <td><strong>{{ item.productName }}</strong><div class="tiny muted">{{ item.variantSize }}</div></td>
+                    <td class="small">{{ item.sku }}</td>
+                    <td class="num">{{ item.quantity }}</td>
+                    <td class="num">{{ item.unitPrice | currency: 'INR' : 'symbol' : '1.0-0' }}</td>
+                    <td class="num">{{ item.lineTotal | currency: 'INR' : 'symbol' : '1.0-0' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+
+          <div class="divider-line"></div>
+          <div class="summary-row"><span>Subtotal</span><span>{{ data.order.subTotal | currency: 'INR' : 'symbol' : '1.0-0' }}</span></div>
+          <div class="summary-row"><span>Discount {{ data.order.couponCode }}</span><span>−{{ data.order.discountTotal | currency: 'INR' : 'symbol' : '1.0-0' }}</span></div>
+          <div class="summary-row"><span>Delivery</span><span>{{ data.order.deliveryFee | currency: 'INR' : 'symbol' : '1.0-0' }}</span></div>
+          <div class="summary-row"><span>GST</span><span>{{ data.order.taxTotal | currency: 'INR' : 'symbol' : '1.0-0' }}</span></div>
+          <div class="summary-row total"><span>Total</span><span>{{ data.order.grandTotal | currency: 'INR' : 'symbol' : '1.0-0' }}</span></div>
+        </div>
+
+        <div class="card panel">
+          <h3 style="margin-top: 0">Fulfilment</h3>
+          @if (data.delivery; as delivery) {
+            <div class="alert info">
+              Delivery: <strong>{{ delivery.status }}</strong>
+              @if (delivery.zone) { · {{ delivery.zone }} }
+              @if (delivery.assigneeName) { · {{ delivery.assigneeName }} }
+              @if (delivery.trackingReference) { · {{ delivery.trackingReference }} }
+            </div>
+          }
+
+          @if (auth.has('orders.manage') && nextStatuses().length > 0) {
+            <div class="form-grid" style="margin-top: 0.8rem">
+              <div class="field">
+                <label for="status">Move to</label>
+                <select id="status" class="select" [(ngModel)]="action.status">
+                  @for (status of nextStatuses(); track status) { <option [value]="status">{{ status }}</option> }
+                </select>
+              </div>
+              <div class="field"><label for="note">Note</label><input id="note" class="input" [(ngModel)]="action.note" placeholder="Optional internal note" /></div>
+              @if (action.status === 'Shipped' || action.status === 'OutForDelivery') {
+                <div class="field"><label for="assignee">Delivery person</label><input id="assignee" class="input" [(ngModel)]="action.assigneeName" /></div>
+                <div class="field"><label for="assigneePhone">Contact</label><input id="assigneePhone" class="input" [(ngModel)]="action.assigneePhone" /></div>
+                <div class="field full"><label for="tracking">Tracking reference</label><input id="tracking" class="input" [(ngModel)]="action.trackingReference" /></div>
+              }
+            </div>
+            <div class="row">
+              <button class="btn sm" type="button" (click)="updateStatus()" [disabled]="working()">{{ working() ? 'Updating…' : 'Update order' }}</button>
+              <button class="btn danger sm" type="button" (click)="cancelOrder()" [disabled]="working()">Cancel order</button>
+            </div>
+          }
+        </div>
+      </div>
+
+      <div class="stack">
+        <div class="card panel">
+          <h3 style="margin-top: 0">Customer</h3>
+          <div class="small">
+            <strong>{{ data.customer.fullName }}</strong><br />
+            {{ data.customer.mobile }}<br />
+            {{ data.customer.email || 'No email on file' }}
+          </div>
+          <div class="divider-line"></div>
+          <h4>Shipping address</h4>
+          <div class="small muted">
+            {{ data.order.shippingAddress.recipientName }}<br />
+            {{ data.order.shippingAddress.line1 }}@if (data.order.shippingAddress.line2) {, {{ data.order.shippingAddress.line2 }} }<br />
+            {{ data.order.shippingAddress.city }}, {{ data.order.shippingAddress.state }} — {{ data.order.shippingAddress.pincode }}<br />
+            {{ data.order.shippingAddress.phone }}
+          </div>
+        </div>
+
+        <div class="card panel">
+          <h3 style="margin-top: 0">Payments</h3>
+          @if (data.order.payments.length === 0) {
+            <p class="muted small">No payment records.</p>
+          } @else {
+            <div class="stack" style="gap: 0.5rem">
+              @for (payment of data.order.payments; track payment.id) {
+                <div class="spread small">
+                  <div>
+                    <strong>{{ payment.method === 'Cod' ? 'Cash on Delivery' : 'UPI' }}</strong>
+                    <div class="tiny muted">{{ payment.createdAt | date: 'dd MMM yy, HH:mm' }}</div>
+                  </div>
+                  <div class="right">
+                    <div>{{ payment.amount | currency: 'INR' : 'symbol' : '1.0-0' }}</div>
+                    <span class="badge" [class.green]="payment.status === 'Paid'" [class.amber]="payment.status === 'Pending'">{{ payment.status }}</span>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </div>
+
+        <div class="card panel">
+          <h3 style="margin-top: 0">Timeline</h3>
+          <ul class="timeline">
+            @for (entry of data.order.timeline; track entry.changedAt) {
+              <li>
+                <span class="dot"></span>
+                <div>
+                  <strong>{{ entry.status }}</strong>
+                  <div class="small muted">{{ entry.note }}</div>
+                  <div class="tiny muted">{{ entry.changedAt | date: 'dd MMM, h:mm a' }}</div>
+                </div>
+              </li>
+            }
+          </ul>
+        </div>
+      </div>
+    </div>
+  }
+}

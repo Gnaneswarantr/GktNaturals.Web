@@ -1,0 +1,180 @@
+@if (loading()) {
+  <div class="container loading"><span class="spinner"></span> Getting the bottle ready…</div>
+} @else if (!product()) {
+  <div class="container section">
+    <div class="empty">
+      <h3>We could not find that product</h3>
+      <a class="btn outline sm" routerLink="/products">Back to all products</a>
+    </div>
+  </div>
+} @else {
+  @if (product(); as p) {
+    <section class="section">
+      <div class="container">
+        <nav class="breadcrumb">
+          <a routerLink="/">Home</a><span>/</span>
+          <a [routerLink]="['/category', p.categorySlug]">{{ p.categoryName }}</a><span>/</span>
+          <span>{{ p.name }}</span>
+        </nav>
+
+        <div class="pdp">
+          <div>
+            <div class="gallery-main">
+              @if (activeImage()) {
+                <img [src]="activeImage()" [alt]="p.name" />
+              }
+            </div>
+            @if (p.images.length > 1) {
+              <div class="gallery-thumbs">
+                @for (image of p.images; track image.id) {
+                  <button type="button" [class.active]="activeImage() === image.url" (click)="activeImage.set(image.url)">
+                    <img [src]="image.url" [alt]="image.altText || p.name" />
+                  </button>
+                }
+              </div>
+            }
+          </div>
+
+          <div>
+            <span class="eyebrow">{{ p.categoryName }}</span>
+            <h1 style="font-size: clamp(1.7rem, 3.4vw, 2.5rem)">{{ p.name }}</h1>
+            <p class="muted">{{ p.shortDescription }}</p>
+
+            <div class="row" style="gap: 0.6rem">
+              <span class="stars" [attr.aria-label]="(p.rating || 0) + ' out of 5'">
+                @for (star of [1, 2, 3, 4, 5]; track star) { {{ star <= (p.rating || 0) ? '★' : '☆' }} }
+              </span>
+              <span class="muted small">{{ p.reviewCount }} verified review{{ p.reviewCount === 1 ? '' : 's' }}</span>
+            </div>
+
+            <div class="row" style="margin: 0.8rem 0">
+              <span class="price" style="font-size: 1.8rem">{{ unitPrice() | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
+              @if (variant() && variant()!.salePrice > 0 && variant()!.mrp > variant()!.salePrice) {
+                <span class="mrp">{{ variant()!.mrp | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
+                <span class="badge green">Save {{ variant()!.mrp - variant()!.salePrice | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
+              }
+            </div>
+
+            <div class="field">
+              <label>Pack size</label>
+              <div class="variant-options">
+                @for (option of p.variants; track option.id) {
+                  <button
+                    type="button"
+                    class="variant-btn"
+                    [class.active]="selectedVariantId() === option.id"
+                    [disabled]="option.availableStock <= 0"
+                    (click)="selectedVariantId.set(option.id)"
+                  >
+                    <strong>{{ option.size }}</strong>
+                    <span>{{ option.availableStock > 0 ? (option.salePrice > 0 ? option.salePrice : option.mrp) + ' ₹' : 'Sold out' }}</span>
+                  </button>
+                }
+              </div>
+              @if (variant(); as v) {
+                <span class="hint">
+                  SKU {{ v.sku }} ·
+                  @if (v.availableStock > 0) {
+                    {{ v.availableStock }} in stock
+                  } @else {
+                    currently out of stock
+                  }
+                </span>
+              }
+            </div>
+
+            <div class="row" style="gap: 1rem; margin-bottom: 0.4rem">
+              <div class="qty">
+                <button type="button" (click)="quantity.set(quantity() - 1)" [disabled]="quantity() <= 1" aria-label="Decrease quantity">−</button>
+                <span>{{ quantity() }}</span>
+                <button type="button" (click)="quantity.set(quantity() + 1)" [disabled]="quantity() >= maxQuantity()" aria-label="Increase quantity">+</button>
+              </div>
+              <span class="hint">{{ variant()?.availableStock || 0 }} available</span>
+            </div>
+
+            <div class="pdp-actions">
+              <button class="btn" type="button" [disabled]="!canBuy() || cart.busy()" (click)="addToCart()">Add to cart</button>
+              <button class="btn gold" type="button" [disabled]="!canBuy() || cart.busy()" (click)="buyNow()">Buy now</button>
+              <button
+                class="btn outline"
+                type="button"
+                [disabled]="!auth.isSignedIn()"
+                [title]="auth.isSignedIn() ? 'Save to wishlist' : 'Sign in to use your wishlist'"
+                (click)="toggleWishlist()"
+              >
+                {{ p.isWishlisted ? '♥ Saved' : '♡ Wishlist' }}
+              </button>
+            </div>
+
+            <div class="pdp-facts">
+              <div class="pdp-fact"><strong>Ingredients</strong><span>{{ p.ingredients }}</span></div>
+              <div class="pdp-fact"><strong>Storage</strong><span>{{ p.usageStorage }}</span></div>
+              <div class="pdp-fact"><strong>Delivery</strong><span>Dispatched in 24 hours · free above ₹999 in metro Tamil Nadu</span></div>
+              <div class="pdp-fact"><strong>Returns</strong><span>Damaged or leaking bottles replaced within 48 hours</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="info-tabs">
+          <div class="tab-list" role="tablist">
+            @for (tab of tabs; track tab) {
+              <button type="button" [class.active]="activeTab() === tab" (click)="activeTab.set(tab)">{{ tab }}</button>
+            }
+          </div>
+
+          <div class="tab-body">
+            @switch (activeTab()) {
+              @case ('Description') {
+                <p>{{ p.description }}</p>
+              }
+              @case ('Ingredients') {
+                <p>{{ p.ingredients }}</p>
+              }
+              @case ('How to use') {
+                <p>{{ p.usageStorage }}</p>
+              }
+              @case ('Reviews') {
+                @if (p.reviews.length === 0) {
+                  <p class="muted">No reviews yet. Be the first to review this product after your order is delivered.</p>
+                } @else {
+                  <div class="stack">
+                    @for (review of p.reviews; track review.id) {
+                      <div class="card panel">
+                        <div class="spread">
+                          <strong>{{ review.customerName }}</strong>
+                          <span class="stars">{{ '★'.repeat(review.rating) }}</span>
+                        </div>
+                        <p class="muted small" style="margin: 0.3rem 0">{{ review.comment }}</p>
+                        <span class="tiny muted">{{ review.createdAt | date: 'dd MMM yyyy' }}</span>
+                      </div>
+                    }
+                  </div>
+                }
+
+                <div class="divider-line"></div>
+
+                @if (auth.isSignedIn()) {
+                  <h4>Write a review</h4>
+                  <p class="hint">Reviews are published after moderation. Only delivered orders can be reviewed.</p>
+                  <div class="row" style="gap: 0.4rem; margin-bottom: 0.6rem">
+                    @for (star of [1, 2, 3, 4, 5]; track star) {
+                      <button type="button" class="linklike" style="font-size: 1.5rem" (click)="rating.set(star)" [attr.aria-label]="star + ' stars'">
+                        {{ star <= rating() ? '★' : '☆' }}
+                      </button>
+                    }
+                  </div>
+                  <div class="field">
+                    <textarea class="textarea" [(ngModel)]="comment" placeholder="Tell us how you used it and what you thought"></textarea>
+                  </div>
+                  <button class="btn sm" type="button" (click)="submitReview()">Submit review</button>
+                } @else {
+                  <p class="muted">Please <a routerLink="/login">sign in</a> to review this product.</p>
+                }
+              }
+            }
+          </div>
+        </div>
+      </div>
+    </section>
+  }
+}

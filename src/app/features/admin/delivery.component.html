@@ -1,0 +1,131 @@
+<div class="spread">
+  <div>
+    <h2 style="margin: 0">Delivery</h2>
+    <p class="muted small" style="margin: 0">Serviceable PIN codes, fees and the dispatch queue.</p>
+  </div>
+  @if (auth.has('delivery.manage')) {
+    <button class="btn sm" type="button" (click)="startZone()">New zone</button>
+  }
+</div>
+
+@if (loading()) {
+  <div class="loading"><span class="spinner"></span> Loading delivery settings…</div>
+} @else {
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Zone</th><th class="num">Fee</th><th class="num">Free above</th><th class="num">Days</th><th>PIN codes</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+        @for (zone of zones(); track zone.id) {
+          <tr>
+            <td><strong>{{ zone.name }}</strong></td>
+            <td class="num">{{ zone.deliveryFee | currency: 'INR' : 'symbol' : '1.0-0' }}</td>
+            <td class="num">{{ zone.freeDeliveryThreshold | currency: 'INR' : 'symbol' : '1.0-0' }}</td>
+            <td class="num">{{ zone.estimatedDays }}</td>
+            <td class="small muted">{{ zone.pincodes.join(', ') }}</td>
+            <td><span class="badge" [class.green]="zone.isActive" [class.red]="!zone.isActive">{{ zone.isActive ? 'Active' : 'Inactive' }}</span></td>
+            <td class="actions">
+              @if (auth.has('delivery.manage')) {
+                <button class="btn ghost sm" type="button" (click)="editZone(zone)">Edit</button>
+                <button class="btn ghost sm" type="button" (click)="removeZone(zone)">Delete</button>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card panel">
+    <div class="spread">
+      <h3 style="margin: 0">Dispatch queue</h3>
+      <span class="small muted">{{ dispatch().length }} orders awaiting movement</span>
+    </div>
+
+    @if (dispatch().length === 0) {
+      <p class="muted small">Nothing to dispatch right now.</p>
+    } @else {
+      <div class="table-wrap" style="margin-top: 0.8rem">
+        <table class="table" style="min-width: 900px">
+          <thead><tr><th>Order</th><th>Customer</th><th>PIN</th><th>Order status</th><th>Delivery</th><th>Assignee</th><th>Tracking</th><th></th></tr></thead>
+          <tbody>
+            @for (item of dispatch(); track item.orderId) {
+              <tr>
+                <td><a [routerLink]="['/admin/orders', item.orderId]">{{ item.orderNumber }}</a></td>
+                <td class="small">{{ item.customerName }}</td>
+                <td class="small">{{ item.pincode }}</td>
+                <td><span class="badge amber">{{ item.orderStatus }}</span></td>
+                <td><span class="badge" [class.green]="item.deliveryStatus === 'Delivered'" [class.blue]="item.deliveryStatus === 'OutForDelivery'">{{ item.deliveryStatus }}</span></td>
+                <td class="small">{{ item.assigneeName || '—' }}</td>
+                <td class="small">{{ item.trackingReference || '—' }}</td>
+                <td class="actions">
+                  @if (auth.has('delivery.manage')) {
+                    <button class="btn ghost sm" type="button" (click)="assign(item)">Assign</button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+}
+
+@if (showZoneForm()) {
+  <div class="modal-backdrop" (click)="showZoneForm.set(false)">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <h3>{{ zoneId() ? 'Edit zone' : 'New delivery zone' }}</h3>
+      <form (submit)="saveZone($event)">
+        <div class="field"><label for="zoneName">Zone name</label><input id="zoneName" class="input" name="zoneName" [(ngModel)]="zoneModel.name" /></div>
+        <div class="form-grid">
+          <div class="field"><label for="fee">Delivery fee ₹</label><input id="fee" class="input" type="number" name="fee" [(ngModel)]="zoneModel.deliveryFee" /></div>
+          <div class="field"><label for="threshold">Free delivery above ₹</label><input id="threshold" class="input" type="number" name="threshold" [(ngModel)]="zoneModel.freeDeliveryThreshold" /></div>
+          <div class="field"><label for="days">Estimated days</label><input id="days" class="input" type="number" name="days" [(ngModel)]="zoneModel.estimatedDays" /></div>
+          <div class="field">
+            <label>Status</label>
+            <label class="checkbox"><input type="checkbox" name="zoneActive" [(ngModel)]="zoneModel.isActive" /> Active</label>
+          </div>
+        </div>
+        <div class="field">
+          <label for="pincodes">Serviceable PIN codes</label>
+          <textarea id="pincodes" class="textarea" name="pincodes" [(ngModel)]="zoneModel.pincodesText" placeholder="641001, 641002, 600001"></textarea>
+          <span class="hint">Separate with commas or new lines. A PIN code can belong to one zone only.</span>
+        </div>
+        <div class="row" style="justify-content: flex-end">
+          <button class="btn ghost sm" type="button" (click)="showZoneForm.set(false)">Cancel</button>
+          <button class="btn sm" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save zone' }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+@if (assignItem(); as item) {
+  <div class="modal-backdrop" (click)="assignItem.set(null)">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <h3>Assign delivery</h3>
+      <p class="small muted">{{ item.orderNumber }} · {{ item.customerName }} · {{ item.pincode }}</p>
+      <form (submit)="saveAssignment($event)">
+        <div class="form-grid">
+          <div class="field"><label for="assignee">Delivery person</label><input id="assignee" class="input" name="assignee" [(ngModel)]="assignment.assigneeName" /></div>
+          <div class="field"><label for="assigneePhone">Contact</label><input id="assigneePhone" class="input" name="assigneePhone" [(ngModel)]="assignment.assigneePhone" /></div>
+          <div class="field"><label for="tracking">Tracking reference</label><input id="tracking" class="input" name="tracking" [(ngModel)]="assignment.trackingReference" /></div>
+          <div class="field">
+            <label for="deliveryStatus">Delivery status</label>
+            <select id="deliveryStatus" class="select" name="deliveryStatus" [(ngModel)]="assignment.deliveryStatus">
+              <option value="Pending">Pending</option>
+              <option value="Assigned">Assigned</option>
+              <option value="OutForDelivery">Out for delivery</option>
+              <option value="Delivered">Delivered</option>
+              <option value="Failed">Failed</option>
+            </select>
+          </div>
+        </div>
+        <div class="row" style="justify-content: flex-end">
+          <button class="btn ghost sm" type="button" (click)="assignItem.set(null)">Cancel</button>
+          <button class="btn sm" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Update delivery' }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

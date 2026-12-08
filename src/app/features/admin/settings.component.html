@@ -1,0 +1,85 @@
+<div class="spread">
+  <div>
+    <h2 style="margin: 0">Settings</h2>
+    <p class="muted small" style="margin: 0">Business contact, tax, delivery and payment configuration. Changes are audited.</p>
+  </div>
+  @if (auth.has('settings.manage')) {
+    <button class="btn sm" type="button" (click)="save()" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save settings' }}</button>
+  }
+</div>
+
+@if (loading()) {
+  <div class="loading"><span class="spinner"></span> Loading settings…</div>
+} @else {
+  <div class="split">
+    <div class="card panel">
+      <h3 style="margin-top: 0">Storefront</h3>
+      <div class="form-grid">
+        <div class="field"><label for="storeName">Store name</label><input id="storeName" class="input" [(ngModel)]="values['StoreName']" /></div>
+        <div class="field"><label for="supportPhone">Support phone</label><input id="supportPhone" class="input" [(ngModel)]="values['SupportPhone']" /></div>
+        <div class="field"><label for="whatsapp">WhatsApp number</label><input id="whatsapp" class="input" [(ngModel)]="values['WhatsAppNumber']" /></div>
+        <div class="field"><label for="supportEmail">Support email</label><input id="supportEmail" class="input" [(ngModel)]="values['SupportEmail']" /></div>
+        <div class="field full"><label for="address">Business address</label><input id="address" class="input" [(ngModel)]="values['BusinessAddress']" /></div>
+        <div class="field full"><label for="hours">Business hours</label><input id="hours" class="input" [(ngModel)]="values['BusinessHours']" /></div>
+      </div>
+
+      <div class="divider-line"></div>
+      <h3>Pricing &amp; delivery</h3>
+      <div class="form-grid">
+        <div class="field"><label for="tax">GST percent</label><input id="tax" class="input" type="number" [(ngModel)]="values['TaxPercent']" /></div>
+        <div class="field"><label for="defaultFee">Default delivery fee ₹</label><input id="defaultFee" class="input" type="number" [(ngModel)]="values['DefaultDeliveryFee']" /></div>
+        <div class="field"><label for="threshold">Free delivery above ₹</label><input id="threshold" class="input" type="number" [(ngModel)]="values['FreeDeliveryThreshold']" /></div>
+        <div class="field"><label for="codMax">COD maximum ₹</label><input id="codMax" class="input" type="number" [(ngModel)]="values['CodMaxAmount']" /></div>
+      </div>
+
+      <div class="divider-line"></div>
+      <h3>Payments</h3>
+      <label class="checkbox" style="margin-bottom: 0.4rem">
+        <input type="checkbox" [checked]="values['UpiEnabled'] !== 'false'" (change)="values['UpiEnabled'] = $any($event.target).checked ? 'true' : 'false'" />
+        UPI enabled
+      </label>
+      <label class="checkbox">
+        <input type="checkbox" [checked]="values['CodEnabled'] !== 'false'" (change)="values['CodEnabled'] = $any($event.target).checked ? 'true' : 'false'" />
+        Cash on Delivery enabled
+      </label>
+
+      <div class="field" style="margin-top: 0.8rem">
+        <label for="shippingPolicy">Shipping policy note</label>
+        <textarea id="shippingPolicy" class="textarea" [(ngModel)]="values['ShippingPolicy']"></textarea>
+      </div>
+
+      @if (auth.has('settings.manage')) {
+        <button class="btn sm" type="button" (click)="save()" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save settings' }}</button>
+      }
+    </div>
+
+    <div class="card panel">
+      <div class="spread">
+        <h3 style="margin: 0">Audit log</h3>
+        <button class="btn outline sm" type="button" (click)="loadAudit(auditPage())">Refresh</button>
+      </div>
+      @if (audit().length === 0) {
+        <p class="muted small">No audited changes yet.</p>
+      } @else {
+        <div class="stack" style="gap: 0.5rem; margin-top: 0.8rem">
+          @for (entry of audit(); track entry.id) {
+            <div class="small" style="border-bottom: 1px dashed var(--line); padding-bottom: 0.4rem">
+              <div class="spread">
+                <strong>{{ entry.action }}</strong>
+                <span class="tiny muted">{{ entry.createdAt | date: 'dd MMM yy, HH:mm' }}</span>
+              </div>
+              <div class="tiny muted">{{ entry.userName || 'System' }} · {{ entry.entity }} {{ entry.entityId }} {{ entry.details }}</div>
+            </div>
+          }
+        </div>
+        @if (auditPages().length > 1) {
+          <nav class="pagination">
+            @for (p of auditPages(); track p) {
+              <button type="button" [class.active]="p === auditPage()" (click)="loadAudit(p)">{{ p }}</button>
+            }
+          </nav>
+        }
+      }
+    </div>
+  </div>
+}

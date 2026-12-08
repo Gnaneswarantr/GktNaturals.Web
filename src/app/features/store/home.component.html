@@ -1,0 +1,139 @@
+@if (banner(); as hero) {
+  <section class="hero">
+    <div class="container hero-grid">
+      <div class="hero-copy">
+        <span class="eyebrow" style="color: #b9d19d">Small batch · Cold pressed</span>
+        <h1>{{ hero.title }}</h1>
+        <p>{{ hero.subtitle }}</p>
+        <div class="hero-actions">
+          <a class="btn gold" [routerLink]="hero.ctaUrl || '/products'">{{ hero.ctaLabel || 'Shop now' }}</a>
+          <a class="btn outline" style="border-color: #cfe0c3; color: #eef4e6" routerLink="/page/about">Our story</a>
+        </div>
+      </div>
+      <div class="hero-media">
+        @if (hero.desktopImageUrl) {
+          <img [src]="hero.desktopImageUrl" [alt]="hero.title" />
+        }
+      </div>
+    </div>
+  </section>
+} @else {
+  <section class="hero">
+    <div class="container hero-grid">
+      <div class="hero-copy">
+        <span class="eyebrow" style="color: #b9d19d">Small batch · Cold pressed</span>
+        <h1>Cold-pressed oils, made the slow way</h1>
+        <p>Wood-pressed in small batches from Tamil Nadu farms. No refining, no preservatives.</p>
+        <div class="hero-actions"><a class="btn gold" routerLink="/products">Shop all oils</a></div>
+      </div>
+      <div class="hero-media"><img src="/images/hero-botanical.jpg" alt="Cold-pressed oils and ghee" /></div>
+    </div>
+  </section>
+}
+
+<div class="trust-strip">
+  <div class="container trust-grid">
+    <div class="trust-item"><span class="trust-icon">✓</span><div><strong>100% cold pressed</strong><span class="muted small">No solvents or refining</span></div></div>
+    <div class="trust-item"><span class="trust-icon">◈</span><div><strong>Single-origin farms</strong><span class="muted small">Pressed in Coimbatore</span></div></div>
+    <div class="trust-item"><span class="trust-icon">▤</span><div><strong>Free delivery above ₹999</strong><span class="muted small">Across serviceable PIN codes</span></div></div>
+    <div class="trust-item"><span class="trust-icon">◆</span><div><strong>UPI or cash on delivery</strong><span class="muted small">Secure, verified payments</span></div></div>
+  </div>
+</div>
+
+<section class="section">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">Shop by kitchen staple</span>
+        <h2>Our four families</h2>
+        <p>Every bottle is pressed slowly, filtered through muslin and batch-coded before it leaves our kitchen.</p>
+      </div>
+      <a class="btn outline sm" routerLink="/products">Browse everything</a>
+    </div>
+
+    @if (loading()) {
+      <div class="loading"><span class="spinner"></span> Loading the pantry…</div>
+    } @else {
+      <div class="grid-4">
+        @for (category of categories(); track category.id) {
+          <a class="category-tile" [routerLink]="['/category', category.slug]">
+            @if (category.imageUrl) {
+              <img [src]="category.imageUrl" [alt]="category.name" loading="lazy" />
+            }
+            <div class="overlay">
+              <h3>{{ category.name }}</h3>
+              <p>{{ category.productCount }} product{{ category.productCount === 1 ? '' : 's' }}</p>
+            </div>
+          </a>
+        }
+      </div>
+    }
+  </div>
+</section>
+
+<section class="section" style="padding-top: 0">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">Loved by our customers</span>
+        <h2>Bestsellers this month</h2>
+      </div>
+      <a class="btn ghost sm" routerLink="/products">View all products →</a>
+    </div>
+
+    <div class="product-grid">
+      @for (product of featured(); track product.id) {
+        <app-product-card [product]="product" />
+      }
+    </div>
+  </div>
+</section>
+
+@if (combo(); as offer) {
+  <section class="section" style="padding-top: 0">
+    <div class="container">
+      <div class="combo-banner">
+        <div class="combo-copy">
+          <span class="eyebrow" style="color: #b9d19d">Combo offer · Save {{ offer.savings | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
+          <h2>{{ offer.name }}</h2>
+          <p style="color: #d9e3c9">{{ offer.description }}</p>
+          <div class="row" style="margin: 0.4rem 0 0.8rem">
+            <span class="price" style="color: #fff9e9; font-size: 1.6rem">{{ offer.comboPrice | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
+            <span style="text-decoration: line-through; color: #a9bf9d">{{ offer.regularPrice | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
+          </div>
+          <div class="row">
+            <button class="btn gold" type="button" [disabled]="!offer.isAvailable || cart.busy()" (click)="addCombo(offer)">
+              {{ offer.isAvailable ? 'Add combo to cart' : 'Currently unavailable' }}
+            </button>
+            <a class="btn outline sm" style="border-color: #cfe0c3; color: #eef4e6" routerLink="/offers">See all offers</a>
+          </div>
+        </div>
+        @if (offer.imageUrl) {
+          <img [src]="offer.imageUrl" [alt]="offer.name" loading="lazy" />
+        }
+      </div>
+    </div>
+  </section>
+}
+
+<section class="section" style="padding-top: 0">
+  <div class="container">
+    <div class="grid-3">
+      <article class="value-card">
+        <div class="value-icon">🌿</div>
+        <h3>Pressed, never refined</h3>
+        <p class="muted small">We use a wooden ghani at low temperature so the natural nutrients, aroma and colour stay in the oil.</p>
+      </article>
+      <article class="value-card">
+        <div class="value-icon">🐄</div>
+        <h3>A2 milk, bilona ghee</h3>
+        <p class="muted small">Curd is churned by hand and simmered on a wood fire — grainy, golden and deeply aromatic.</p>
+      </article>
+      <article class="value-card">
+        <div class="value-icon">📦</div>
+        <h3>Fresh, batch by batch</h3>
+        <p class="muted small">We press to order in small batches so nothing sits in a warehouse. Every bottle is batch-coded.</p>
+      </article>
+    </div>
+  </div>
+</section>

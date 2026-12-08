@@ -1,0 +1,66 @@
+<div class="spread">
+  <div>
+    <h2 style="margin: 0">Categories</h2>
+    <p class="muted small" style="margin: 0">Four families power the storefront navigation. Deactivate instead of deleting when products use a category.</p>
+  </div>
+  <button class="btn sm" type="button" (click)="startCreate()">Add category</button>
+</div>
+
+@if (loading()) {
+  <div class="loading"><span class="spinner"></span> Loading categories…</div>
+} @else {
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Category</th><th>Slug</th><th>Products</th><th>Order</th><th>Status</th><th></th></tr>
+      </thead>
+      <tbody>
+        @for (category of categories(); track category.id) {
+          <tr>
+            <td>
+              <div class="row" style="gap: 0.6rem">
+                @if (category.imageUrl) {
+                  <img class="thumb" [src]="category.imageUrl" [alt]="category.name" />
+                }
+                <strong>{{ category.name }}</strong>
+              </div>
+            </td>
+            <td class="small muted">{{ category.slug }}</td>
+            <td>{{ category.productCount }}</td>
+            <td>{{ category.displayOrder }}</td>
+            <td><span class="badge" [class.green]="category.isActive" [class.red]="!category.isActive">{{ category.isActive ? 'Active' : 'Inactive' }}</span></td>
+            <td class="actions">
+              <button class="btn ghost sm" type="button" (click)="edit(category)">Edit</button>
+              <button class="btn ghost sm" type="button" (click)="remove(category)">Delete</button>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}
+
+@if (showForm()) {
+  <div class="modal-backdrop" (click)="close()">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <h3>{{ editingId() ? 'Edit category' : 'Add category' }}</h3>
+      <form (submit)="save($event)">
+        <div class="field"><label for="name">Name</label><input id="name" class="input" name="name" [(ngModel)]="model.name" required /></div>
+        <div class="field"><label for="slug">Slug</label><input id="slug" class="input" name="slug" [(ngModel)]="model.slug" placeholder="auto from name" /></div>
+        <div class="field"><label for="description">Description</label><textarea id="description" class="textarea" name="description" [(ngModel)]="model.description"></textarea></div>
+        <div class="field"><label for="imageUrl">Image URL</label><input id="imageUrl" class="input" name="imageUrl" [(ngModel)]="model.imageUrl" /></div>
+        <div class="form-grid">
+          <div class="field"><label for="displayOrder">Display order</label><input id="displayOrder" class="input" type="number" name="displayOrder" [(ngModel)]="model.displayOrder" /></div>
+          <div class="field">
+            <label>Status</label>
+            <label class="checkbox"><input type="checkbox" name="isActive" [(ngModel)]="model.isActive" /> Active</label>
+          </div>
+        </div>
+        <div class="row" style="justify-content: flex-end">
+          <button class="btn ghost sm" type="button" (click)="close()">Cancel</button>
+          <button class="btn sm" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save category' }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

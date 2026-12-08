@@ -1,0 +1,98 @@
+<header class="site-header">
+  <div class="container header-inner">
+    <a routerLink="/" class="brand" aria-label="GKT Naturals home">
+      <svg class="brand-leaf" viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M16 3C8 7 4 13 4 21c0 4 2 7 5 8 8-2 13-8 14-18 0-3-1-6-3-8-1-1-2-1-4 0Z" fill="currentColor" opacity=".92" />
+        <path d="M9 27c2-8 6-13 12-17" stroke="#FFF9E9" stroke-width="1.6" fill="none" stroke-linecap="round" />
+      </svg>
+      <span class="brand-text">
+        <strong>GKT Naturals</strong>
+        <span>Cold-pressed · Coimbatore</span>
+      </span>
+    </a>
+
+    <button class="menu-toggle" type="button" (click)="menuOpen.set(!menuOpen())" aria-label="Toggle navigation">
+      ☰
+    </button>
+
+    <nav class="main-nav" [class.open]="menuOpen()">
+      <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" (click)="menuOpen.set(false)">Home</a>
+      <a routerLink="/products" routerLinkActive="active" (click)="menuOpen.set(false)">Products</a>
+      <a routerLink="/offers" routerLinkActive="active" (click)="menuOpen.set(false)">Offers</a>
+      <a routerLink="/page/about" routerLinkActive="active" (click)="menuOpen.set(false)">About</a>
+      <a routerLink="/contact" routerLinkActive="active" (click)="menuOpen.set(false)">Contact</a>
+    </nav>
+
+    <div class="header-actions">
+      <form class="search" (submit)="search($event)">
+        <input #query type="search" placeholder="Search oils" aria-label="Search products" />
+        <button type="submit" aria-label="Search">⌕</button>
+      </form>
+
+      @if (auth.isSignedIn()) {
+        <a class="icon-link hide-mobile" routerLink="/account" aria-label="My account">◍ <span>{{ auth.user()?.fullName?.split(' ')?.[0] }}</span></a>
+      } @else {
+        <a class="icon-link hide-mobile" routerLink="/login">Sign in</a>
+      }
+
+      <a class="cart-link" routerLink="/cart" aria-label="Shopping cart">
+        <span aria-hidden="true">▤</span>
+        <span class="cart-count">{{ cart.count() }}</span>
+      </a>
+    </div>
+  </div>
+</header>
+
+<main>
+  <router-outlet />
+</main>
+
+<footer class="site-footer">
+  <div class="container footer-grid">
+    <div>
+      <div class="footer-brand">
+        <svg class="brand-leaf" viewBox="0 0 32 32" aria-hidden="true">
+          <path d="M16 3C8 7 4 13 4 21c0 4 2 7 5 8 8-2 13-8 14-18 0-3-1-6-3-8-1-1-2-1-4 0Z" fill="currentColor" />
+        </svg>
+        <strong>GKT Naturals</strong>
+      </div>
+      <p class="footer-note">
+        Cold-pressed groundnut, sesame and coconut oil, and small-batch A2 cow ghee — pressed slowly in Coimbatore.
+      </p>
+      <a class="btn gold sm" [href]="'https://wa.me/' + whatsapp()" target="_blank" rel="noopener">Chat on WhatsApp</a>
+    </div>
+
+    <div>
+      <h4>Shop</h4>
+      <a routerLink="/products">All products</a>
+      <a routerLink="/category/groundnut-oil">Groundnut oil</a>
+      <a routerLink="/category/sesame-oil">Sesame oil</a>
+      <a routerLink="/category/coconut-oil">Coconut oil</a>
+      <a routerLink="/category/cow-ghee">Cow ghee</a>
+      <a routerLink="/offers">Combo offers</a>
+    </div>
+
+    <div>
+      <h4>Help</h4>
+      <a routerLink="/contact">Contact us</a>
+      <a routerLink="/page/faq">FAQs</a>
+      <a routerLink="/page/delivery">Delivery &amp; shipping</a>
+      <a routerLink="/page/returns">Returns &amp; refunds</a>
+      <a routerLink="/page/privacy">Privacy policy</a>
+      <a routerLink="/page/terms">Terms of service</a>
+    </div>
+
+    <div>
+      <h4>Reach us</h4>
+      <p class="footer-note">{{ store()['BusinessAddress'] }}</p>
+      <p class="footer-note">{{ store()['BusinessHours'] }}</p>
+      <a [href]="'tel:' + (store()['SupportPhone'] || '')">{{ store()['SupportPhone'] }}</a>
+      <a [href]="'mailto:' + (store()['SupportEmail'] || '')">{{ store()['SupportEmail'] }}</a>
+    </div>
+  </div>
+
+  <div class="container footer-bottom">
+    <span>© {{ year }} GKT Naturals. All rights reserved.</span>
+    <span>Prices include GST · Secure UPI payments</span>
+  </div>
+</footer>

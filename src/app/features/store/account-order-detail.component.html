@@ -1,0 +1,108 @@
+@if (loading()) {
+  <div class="loading"><span class="spinner"></span> Loading order…</div>
+} @else if (!order()) {
+  <div class="empty"><h3>Order not found</h3><a class="btn sm" routerLink="/account/orders">Back to orders</a></div>
+} @else {
+  @if (order(); as value) {
+    <div class="card panel">
+      <div class="spread">
+        <div>
+          <a class="linklike" routerLink="/account/orders">← All orders</a>
+          <h2 style="margin: 0.4rem 0 0; font-size: 1.5rem">{{ value.orderNumber }}</h2>
+          <div class="small muted">{{ value.placedAt | date: 'dd MMM yyyy, h:mm a' }}</div>
+        </div>
+        <div class="row" style="gap: 0.4rem">
+          <span class="badge" [class.green]="value.status === 'Delivered'" [class.amber]="value.status === 'Placed'">{{ value.status }}</span>
+          <span class="badge" [class.green]="value.paymentStatus === 'Paid'" [class.amber]="value.paymentStatus === 'Pending'">{{ value.paymentStatus }}</span>
+        </div>
+      </div>
+
+      <div class="divider-line"></div>
+
+      <div class="grid-2">
+        <div>
+          <h3 style="font-size: 1.05rem">Items</h3>
+          <div class="stack" style="gap: 0.5rem">
+            @for (item of value.items; track item.id) {
+              <div class="spread">
+                <div class="row" style="gap: 0.6rem">
+                  @if (item.imageUrl) {
+                    <img class="thumb" [src]="item.imageUrl" [alt]="item.productName" />
+                  }
+                  <div>
+                    <strong style="font-size: 0.9rem">{{ item.productName }}</strong>
+                    <div class="small muted">{{ item.variantSize }} · {{ item.sku }}</div>
+                  </div>
+                </div>
+                <div class="right small">
+                  <div>{{ item.lineTotal | currency: 'INR' : 'symbol' : '1.0-0' }}</div>
+                  <div class="muted">{{ item.quantity }} × {{ item.unitPrice | currency: 'INR' : 'symbol' : '1.0-0' }}</div>
+                </div>
+              </div>
+            }
+          </div>
+
+          <div class="divider-line"></div>
+          <div class="summary-row"><span>Subtotal</span><span>{{ value.subTotal | currency: 'INR' : 'symbol' : '1.0-0' }}</span></div>
+          @if (value.discountTotal > 0) {
+            <div class="summary-row"><span>Discount {{ value.couponCode }}</span><span>−{{ value.discountTotal | currency: 'INR' : 'symbol' : '1.0-0' }}</span></div>
+          }
+          <div class="summary-row"><span>Delivery</span><span>{{ value.deliveryFee | currency: 'INR' : 'symbol' : '1.0-0' }}</span></div>
+          <div class="summary-row"><span>GST</span><span>{{ value.taxTotal | currency: 'INR' : 'symbol' : '1.0-0' }}</span></div>
+          <div class="summary-row total"><span>Total</span><span>{{ value.grandTotal | currency: 'INR' : 'symbol' : '1.0-0' }}</span></div>
+        </div>
+
+        <div>
+          <h3 style="font-size: 1.05rem">Progress</h3>
+          <ul class="timeline">
+            @for (entry of value.timeline; track entry.changedAt) {
+              <li>
+                <span class="dot"></span>
+                <div>
+                  <strong>{{ entry.status }}</strong>
+                  <div class="muted small">{{ entry.note }}</div>
+                  <div class="tiny muted">{{ entry.changedAt | date: 'dd MMM, h:mm a' }}</div>
+                </div>
+              </li>
+            }
+          </ul>
+
+          <div class="divider-line"></div>
+          <h4>Delivery address</h4>
+          <div class="small muted">
+            {{ value.shippingAddress.recipientName }}<br />
+            {{ value.shippingAddress.line1 }}@if (value.shippingAddress.line2) {, {{ value.shippingAddress.line2 }}}<br />
+            {{ value.shippingAddress.city }}, {{ value.shippingAddress.state }} — {{ value.shippingAddress.pincode }}<br />
+            {{ value.shippingAddress.phone }}
+          </div>
+
+          <div class="row" style="margin-top: 1rem">
+            <button class="btn outline sm" type="button" (click)="downloadInvoice()">Invoice</button>
+            @if (canCancel()) {
+              <button class="btn danger sm" type="button" (click)="showCancel.set(!showCancel())">Cancel order</button>
+            }
+          </div>
+
+          @if (showCancel()) {
+            <div class="alert error" style="margin-top: 0.8rem">
+              <label class="field">
+                <span class="small">Reason for cancellation</span>
+                <input class="input" [value]="cancelReason()" (input)="cancelReason.set($any($event.target).value)" placeholder="Ordered by mistake" />
+              </label>
+              <div class="row">
+                <button class="btn danger sm" type="button" (click)="cancel()" [disabled]="cancelling()">
+                  {{ cancelling() ? 'Cancelling…' : 'Confirm cancellation' }}
+                </button>
+                <button class="btn ghost sm" type="button" (click)="showCancel.set(false)">Keep order</button>
+              </div>
+            </div>
+          }
+
+          @if (value.cancellationReason) {
+            <div class="alert" style="margin-top: 0.8rem">Cancellation note: {{ value.cancellationReason }}</div>
+          }
+        </div>
+      </div>
+    </div>
+  }
+}

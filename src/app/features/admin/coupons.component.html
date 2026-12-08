@@ -1,0 +1,155 @@
+<div class="spread">
+  <div>
+    <h2 style="margin: 0">Coupons &amp; combos</h2>
+    <p class="muted small" style="margin: 0">Discount codes are validated atomically at checkout; combos are priced as a bundle.</p>
+  </div>
+  <div class="row">
+    <button class="btn outline sm" type="button" (click)="tab.set('coupons')" [class]="tab() === 'coupons' ? 'btn sm' : 'btn outline sm'">Coupons</button>
+    <button class="btn outline sm" type="button" (click)="tab.set('combos')" [class]="tab() === 'combos' ? 'btn sm' : 'btn outline sm'">Combos</button>
+  </div>
+</div>
+
+@if (tab() === 'coupons') {
+  <div class="spread">
+    <span class="small muted">{{ coupons().length }} coupon codes</span>
+    @if (auth.has('offers.manage')) {
+      <button class="btn sm" type="button" (click)="startCoupon()">New coupon</button>
+    }
+  </div>
+
+  @if (loading()) {
+    <div class="loading"><span class="spinner"></span> Loading coupons…</div>
+  } @else {
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Code</th><th>Discount</th><th class="num">Min order</th><th>Validity</th><th class="num">Used</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+          @for (coupon of coupons(); track coupon.id) {
+            <tr>
+              <td><strong>{{ coupon.code }}</strong><div class="tiny muted">{{ coupon.description }}</div></td>
+              <td>
+                {{ coupon.type === 'Percentage' ? coupon.value + '%' : (coupon.value | currency: 'INR' : 'symbol' : '1.0-0') }}
+                @if (coupon.maxDiscountAmount) { <div class="tiny muted">max {{ coupon.maxDiscountAmount | currency: 'INR' : 'symbol' : '1.0-0' }}</div> }
+              </td>
+              <td class="num">{{ coupon.minimumOrderAmount | currency: 'INR' : 'symbol' : '1.0-0' }}</td>
+              <td class="small">{{ coupon.startsAt | date: 'dd MMM yy' }} – {{ coupon.endsAt ? (coupon.endsAt | date: 'dd MMM yy') : 'open' }}</td>
+              <td class="num">{{ coupon.usageCount }}{{ coupon.usageLimit ? ' / ' + coupon.usageLimit : '' }}</td>
+              <td><span class="badge" [class.green]="coupon.isActive" [class.red]="!coupon.isActive">{{ coupon.isActive ? 'Active' : 'Inactive' }}</span></td>
+              <td class="actions">
+                @if (auth.has('offers.manage')) {
+                  <button class="btn ghost sm" type="button" (click)="editCoupon(coupon)">Edit</button>
+                  <button class="btn ghost sm" type="button" (click)="deactivateCoupon(coupon)">Deactivate</button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+} @else {
+  <div class="spread">
+    <span class="small muted">{{ combos().length }} bundles</span>
+    @if (auth.has('offers.manage')) {
+      <button class="btn sm" type="button" (click)="startCombo()">New combo</button>
+    }
+  </div>
+
+  <div class="grid-2">
+    @for (combo of combos(); track combo.id) {
+      <div class="card panel">
+        <div class="spread">
+          <h3 style="margin: 0; font-size: 1.1rem">{{ combo.name }}</h3>
+          <span class="badge" [class.green]="combo.isAvailable" [class.red]="!combo.isAvailable">{{ combo.isAvailable ? 'Available' : 'Unavailable' }}</span>
+        </div>
+        <p class="small muted">{{ combo.description }}</p>
+        <div class="row" style="gap: 0.5rem; margin-bottom: 0.5rem">
+          <span class="price">{{ combo.comboPrice | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
+          <span class="mrp">{{ combo.regularPrice | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
+          <span class="save">Save {{ combo.savings | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
+        </div>
+        <ul class="small muted" style="padding-left: 1rem; margin: 0">
+          @for (item of combo.items; track item.variantId) {
+            <li>{{ item.productName }} · {{ item.size }} × {{ item.quantity }}</li>
+          }
+        </ul>
+        @if (auth.has('offers.manage')) {
+          <div class="row" style="margin-top: 0.7rem">
+            <button class="btn ghost sm" type="button" (click)="editCombo(combo)">Edit</button>
+            <button class="btn ghost sm" type="button" (click)="deactivateCombo(combo)">Deactivate</button>
+          </div>
+        }
+      </div>
+    }
+  </div>
+}
+
+@if (showCouponForm()) {
+  <div class="modal-backdrop" (click)="showCouponForm.set(false)">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <h3>{{ couponId() ? 'Edit coupon' : 'New coupon' }}</h3>
+      <form (submit)="saveCoupon($event)">
+        <div class="form-grid">
+          <div class="field"><label for="code">Code</label><input id="code" class="input" name="code" [(ngModel)]="couponModel.code" required /></div>
+          <div class="field">
+            <label for="type">Type</label>
+            <select id="type" class="select" name="type" [(ngModel)]="couponModel.type">
+              <option value="Percentage">Percentage</option>
+              <option value="Fixed">Fixed amount</option>
+            </select>
+          </div>
+          <div class="field"><label for="value">Discount value</label><input id="value" class="input" type="number" name="value" [(ngModel)]="couponModel.value" /></div>
+          <div class="field"><label for="min">Minimum order ₹</label><input id="min" class="input" type="number" name="min" [(ngModel)]="couponModel.minimumOrderAmount" /></div>
+          <div class="field"><label for="max">Max discount ₹</label><input id="max" class="input" type="number" name="max" [(ngModel)]="couponModel.maxDiscountAmount" /></div>
+          <div class="field"><label for="usageLimit">Total usage limit</label><input id="usageLimit" class="input" type="number" name="usageLimit" [(ngModel)]="couponModel.usageLimit" /></div>
+          <div class="field"><label for="perCustomer">Per customer limit</label><input id="perCustomer" class="input" type="number" name="perCustomer" [(ngModel)]="couponModel.perCustomerLimit" /></div>
+          <div class="field"><label for="starts">Starts</label><input id="starts" class="input" type="date" name="starts" [(ngModel)]="couponModel.startsAt" /></div>
+          <div class="field"><label for="ends">Ends</label><input id="ends" class="input" type="date" name="ends" [(ngModel)]="couponModel.endsAt" /></div>
+          <div class="field full"><label for="description">Description</label><input id="description" class="input" name="description" [(ngModel)]="couponModel.description" /></div>
+        </div>
+        <label class="checkbox"><input type="checkbox" name="isActive" [(ngModel)]="couponModel.isActive" /> Active</label>
+        <div class="row" style="justify-content: flex-end; margin-top: 0.8rem">
+          <button class="btn ghost sm" type="button" (click)="showCouponForm.set(false)">Cancel</button>
+          <button class="btn sm" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save coupon' }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+@if (showComboForm()) {
+  <div class="modal-backdrop" (click)="showComboForm.set(false)">
+    <div class="modal" style="width: min(720px, 100%)" (click)="$event.stopPropagation()">
+      <h3>{{ comboId() ? 'Edit combo' : 'New combo' }}</h3>
+      <form (submit)="saveCombo($event)">
+        <div class="form-grid">
+          <div class="field"><label for="comboName">Name</label><input id="comboName" class="input" name="comboName" [(ngModel)]="comboModel.name" /></div>
+          <div class="field"><label for="comboPrice">Combo price ₹</label><input id="comboPrice" class="input" type="number" name="comboPrice" [(ngModel)]="comboModel.comboPrice" /></div>
+          <div class="field full"><label for="comboDescription">Description</label><input id="comboDescription" class="input" name="comboDescription" [(ngModel)]="comboModel.description" /></div>
+          <div class="field full"><label for="comboImage">Image URL</label><input id="comboImage" class="input" name="comboImage" [(ngModel)]="comboModel.imageUrl" /></div>
+        </div>
+
+        <h4>Components</h4>
+        @for (item of comboItems(); track $index; let index = $index) {
+          <div class="row" style="gap: 0.5rem; margin-bottom: 0.4rem">
+            <select class="select grow" [(ngModel)]="item.productVariantId" [name]="'variant' + index">
+              <option [ngValue]="0">Choose a pack size</option>
+              @for (variant of variants(); track variant.variantId) {
+                <option [ngValue]="variant.variantId">{{ variant.productName }} · {{ variant.size }} ({{ variant.sku }})</option>
+              }
+            </select>
+            <input class="input" style="max-width: 90px" type="number" [(ngModel)]="item.quantity" [name]="'qty' + index" />
+            <button class="btn ghost sm" type="button" (click)="removeComboItem(index)">✕</button>
+          </div>
+        }
+        <button class="btn outline sm" type="button" (click)="addComboItem()">Add component</button>
+
+        <label class="checkbox" style="margin-top: 0.8rem"><input type="checkbox" name="comboActive" [(ngModel)]="comboModel.isActive" /> Active</label>
+        <div class="row" style="justify-content: flex-end; margin-top: 0.8rem">
+          <button class="btn ghost sm" type="button" (click)="showComboForm.set(false)">Cancel</button>
+          <button class="btn sm" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save combo' }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

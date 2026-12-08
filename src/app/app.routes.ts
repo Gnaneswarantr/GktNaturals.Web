@@ -1,0 +1,225 @@
+import { Routes } from '@angular/router';
+import { authGuard, permissionGuard, staffGuard } from './core/guards';
+
+export const routes: Routes = [
+  {
+    path: '',
+    loadComponent: () => import('./layouts/store-layout.component').then((m) => m.StoreLayoutComponent),
+    children: [
+      {
+        path: '',
+        title: 'GKT Naturals · Cold-pressed oils and A2 cow ghee',
+        loadComponent: () => import('./features/store/home.component').then((m) => m.HomeComponent),
+      },
+      {
+        path: 'products',
+        title: 'Shop all · GKT Naturals',
+        loadComponent: () => import('./features/store/product-list.component').then((m) => m.ProductListComponent),
+      },
+      {
+        path: 'category/:slug',
+        title: 'Category · GKT Naturals',
+        loadComponent: () => import('./features/store/product-list.component').then((m) => m.ProductListComponent),
+      },
+      {
+        path: 'product/:slug',
+        title: 'Product · GKT Naturals',
+        loadComponent: () => import('./features/store/product-detail.component').then((m) => m.ProductDetailComponent),
+      },
+      {
+        path: 'offers',
+        title: 'Combo offers · GKT Naturals',
+        loadComponent: () => import('./features/store/offers.component').then((m) => m.OffersComponent),
+      },
+      {
+        path: 'cart',
+        title: 'Your cart · GKT Naturals',
+        loadComponent: () => import('./features/store/cart.component').then((m) => m.CartPageComponent),
+      },
+      {
+        path: 'checkout',
+        title: 'Checkout · GKT Naturals',
+        canActivate: [authGuard],
+        loadComponent: () => import('./features/store/checkout.component').then((m) => m.CheckoutComponent),
+      },
+      {
+        path: 'order/:id',
+        title: 'Order confirmation · GKT Naturals',
+        canActivate: [authGuard],
+        loadComponent: () => import('./features/store/order-success.component').then((m) => m.OrderSuccessComponent),
+      },
+      {
+        path: 'login',
+        title: 'Sign in · GKT Naturals',
+        loadComponent: () => import('./features/auth/login.component').then((m) => m.LoginComponent),
+      },
+      {
+        path: 'register',
+        title: 'Create account · GKT Naturals',
+        loadComponent: () => import('./features/auth/register.component').then((m) => m.RegisterComponent),
+      },
+      {
+        path: 'contact',
+        title: 'Contact us · GKT Naturals',
+        loadComponent: () => import('./features/store/contact.component').then((m) => m.ContactComponent),
+      },
+      {
+        path: 'page/:slug',
+        title: 'Information · GKT Naturals',
+        loadComponent: () => import('./features/store/static-page.component').then((m) => m.StaticPageComponent),
+      },
+      {
+        path: 'account',
+        canActivate: [authGuard],
+        loadComponent: () => import('./features/store/account-layout.component').then((m) => m.AccountLayoutComponent),
+        children: [
+          { path: '', pathMatch: 'full', redirectTo: 'overview' },
+          {
+            path: 'overview',
+            title: 'My account · GKT Naturals',
+            loadComponent: () => import('./features/store/account-dashboard.component').then((m) => m.AccountDashboardComponent),
+          },
+          {
+            path: 'orders',
+            title: 'My orders · GKT Naturals',
+            loadComponent: () => import('./features/store/account-orders.component').then((m) => m.AccountOrdersComponent),
+          },
+          {
+            path: 'orders/:id',
+            title: 'Order detail · GKT Naturals',
+            loadComponent: () => import('./features/store/account-order-detail.component').then((m) => m.AccountOrderDetailComponent),
+          },
+          {
+            path: 'addresses',
+            title: 'My addresses · GKT Naturals',
+            loadComponent: () => import('./features/store/account-addresses.component').then((m) => m.AccountAddressesComponent),
+          },
+          {
+            path: 'wishlist',
+            title: 'Wishlist · GKT Naturals',
+            loadComponent: () => import('./features/store/account-wishlist.component').then((m) => m.AccountWishlistComponent),
+          },
+          {
+            path: 'profile',
+            title: 'Profile · GKT Naturals',
+            loadComponent: () => import('./features/store/account-profile.component').then((m) => m.AccountProfileComponent),
+          },
+        ],
+      },
+    ],
+  },
+  {
+    path: 'admin',
+    canActivate: [staffGuard],
+    loadComponent: () => import('./layouts/admin-layout.component').then((m) => m.AdminLayoutComponent),
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
+      {
+        path: 'dashboard',
+        title: 'Dashboard · GKT Admin',
+        canActivate: [permissionGuard],
+        data: { permission: 'dashboard.view' },
+        loadComponent: () => import('./features/admin/dashboard.component').then((m) => m.AdminDashboardComponent),
+      },
+      {
+        path: 'categories',
+        title: 'Categories · GKT Admin',
+        canActivate: [permissionGuard],
+        data: { permission: 'catalog.view' },
+        loadComponent: () => import('./features/admin/categories.component').then((m) => m.AdminCategoriesComponent),
+      },
+      {
+        path: 'products',
+        title: 'Products · GKT Admin',
+        canActivate: [permissionGuard],
+        data: { permission: 'catalog.view' },
+        loadComponent: () => import('./features/admin/products.component').then((m) => m.AdminProductsComponent),
+      },
+      {
+        path: 'products/new',
+        title: 'New product · GKT Admin',
+        canActivate: [permissionGuard],
+        data: { permission: 'catalog.manage' },
+        loadComponent: () => import('./features/admin/product-form.component').then((m) => m.AdminProductFormComponent),
+      },
+      {
+        path: 'products/:id/edit',
+        title: 'Edit product · GKT Admin',
+        canActivate: [permissionGuard],
+        data: { permission: 'catalog.manage' },
+        loadComponent: () => import('./features/admin/product-form.component').then((m) => m.AdminProductFormComponent),
+      },
+      {
+        path: 'inventory',
+        title: 'Inventory · GKT Admin',
+        canActivate: [permissionGuard],
+        data: { permission: 'inventory.view' },
+        loadComponent: () => import('./features/admin/inventory.component').then((m) => m.AdminInventoryComponent),
+      },
+      {
+        path: 'orders',
+        title: 'Orders · GKT Admin',
+        canActivate: [permissionGuard],
+        data: { permission: 'orders.view' },
+        loadComponent: () => import('./features/admin/orders.component').then((m) => m.AdminOrdersComponent),
+      },
+      {
+        path: 'orders/:id',
+        title: 'Order detail · GKT Admin',
+        canActivate: [permissionGuard],
+        data: { permission: 'orders.view' },
+        loadComponent: () => import('./features/admin/order-detail.component').then((m) => m.AdminOrderDetailComponent),
+      },
+      {
+        path: 'customers',
+        title: 'Customers · GKT Admin',
+        canActivate: [permissionGuard],
+        data: { permission: 'customers.view' },
+        loadComponent: () => import('./features/admin/customers.component').then((m) => m.AdminCustomersComponent),
+      },
+      {
+        path: 'coupons',
+        title: 'Coupons & offers · GKT Admin',
+        canActivate: [permissionGuard],
+        data: { permission: 'offers.view' },
+        loadComponent: () => import('./features/admin/coupons.component').then((m) => m.AdminCouponsComponent),
+      },
+      {
+        path: 'delivery',
+        title: 'Delivery · GKT Admin',
+        canActivate: [permissionGuard],
+        data: { permission: 'delivery.view' },
+        loadComponent: () => import('./features/admin/delivery.component').then((m) => m.AdminDeliveryComponent),
+      },
+      {
+        path: 'content',
+        title: 'Content · GKT Admin',
+        canActivate: [permissionGuard],
+        data: { permission: 'offers.view' },
+        loadComponent: () => import('./features/admin/content.component').then((m) => m.AdminContentComponent),
+      },
+      {
+        path: 'reports',
+        title: 'Reports · GKT Admin',
+        canActivate: [permissionGuard],
+        data: { permission: 'reports.view' },
+        loadComponent: () => import('./features/admin/reports.component').then((m) => m.AdminReportsComponent),
+      },
+      {
+        path: 'users',
+        title: 'Staff & roles · GKT Admin',
+        canActivate: [permissionGuard],
+        data: { permission: 'users.view' },
+        loadComponent: () => import('./features/admin/users.component').then((m) => m.AdminUsersComponent),
+      },
+      {
+        path: 'settings',
+        title: 'Settings · GKT Admin',
+        canActivate: [permissionGuard],
+        data: { permission: 'settings.view' },
+        loadComponent: () => import('./features/admin/settings.component').then((m) => m.AdminSettingsComponent),
+      },
+    ],
+  },
+  { path: '**', redirectTo: '' },
+];

@@ -1,0 +1,181 @@
+<div class="spread">
+  <div>
+    <h2 style="margin: 0">Content &amp; reviews</h2>
+    <p class="muted small" style="margin: 0">Storefront banners, policy pages, review moderation and customer enquiries.</p>
+  </div>
+  <div class="chips">
+    @for (option of tabs; track option) {
+      <button class="chip" type="button" [class.active]="tab() === option" (click)="tab.set(option)">{{ option }}</button>
+    }
+  </div>
+</div>
+
+@if (tab() === 'Banners') {
+  <div class="spread">
+    <span class="small muted">{{ banners().length }} banners</span>
+    @if (auth.has('offers.manage')) {
+      <button class="btn sm" type="button" (click)="startBanner()">New banner</button>
+    }
+  </div>
+  <div class="grid-2">
+    @for (banner of banners(); track banner.id) {
+      <div class="card" style="overflow: hidden">
+        @if (banner.desktopImageUrl) {
+          <img [src]="banner.desktopImageUrl" [alt]="banner.title" style="width: 100%; aspect-ratio: 16/7; object-fit: cover" />
+        }
+        <div class="panel">
+          <div class="spread">
+            <strong>{{ banner.title }}</strong>
+            <span class="badge" [class.green]="banner.isActive !== false" [class.red]="banner.isActive === false">
+              {{ banner.isActive === false ? 'Inactive' : 'Active' }}
+            </span>
+          </div>
+          <p class="small muted">{{ banner.subtitle }}</p>
+          <div class="tiny muted">{{ banner.ctaLabel }} → {{ banner.ctaUrl }}</div>
+          <div class="row" style="margin-top: 0.6rem">
+            @if (auth.has('offers.manage')) {
+              <button class="btn ghost sm" type="button" (click)="editBanner(banner)">Edit</button>
+              <button class="btn ghost sm" type="button" (click)="deleteBanner(banner)">Delete</button>
+            }
+          </div>
+        </div>
+      </div>
+    }
+  </div>
+}
+
+@if (tab() === 'Pages') {
+  <div class="split">
+    <div class="table-wrap">
+      <table class="table" style="min-width: 420px">
+        <thead><tr><th>Page</th><th>Slug</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+          @for (page of pages(); track page.id) {
+            <tr>
+              <td><strong>{{ page.title }}</strong></td>
+              <td class="small muted">{{ page.slug }}</td>
+              <td><span class="badge" [class.green]="page.isPublished" [class.red]="!page.isPublished">{{ page.isPublished ? 'Published' : 'Draft' }}</span></td>
+              <td class="actions">
+                <button class="btn ghost sm" type="button" (click)="openPage(page)">Edit</button>
+                <button class="btn ghost sm" type="button" (click)="deletePage(page)">Delete</button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card panel">
+      <div class="spread">
+        <h3 style="margin: 0">{{ pageId() ? 'Edit page' : 'New page' }}</h3>
+        <button class="btn outline sm" type="button" (click)="newPage()">New page</button>
+      </div>
+      <div class="field" style="margin-top: 0.8rem"><label for="pageTitle">Title</label><input id="pageTitle" class="input" [(ngModel)]="pageModel.title" /></div>
+      <div class="field"><label for="pageSlug">Slug</label><input id="pageSlug" class="input" [(ngModel)]="pageModel.slug" placeholder="auto from title" /></div>
+      <div class="field">
+        <label for="pageBody">Body (HTML allowed)</label>
+        <textarea id="pageBody" class="textarea" style="min-height: 240px" [(ngModel)]="pageModel.bodyHtml"></textarea>
+      </div>
+      <label class="checkbox" style="margin-bottom: 0.6rem"><input type="checkbox" [(ngModel)]="pageModel.isPublished" /> Published</label>
+      <button class="btn sm" type="button" (click)="savePage()" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save page' }}</button>
+    </div>
+  </div>
+}
+
+@if (tab() === 'Reviews') {
+  <div class="spread">
+    <span class="small muted">{{ reviews().length }} reviews</span>
+    <div class="row">
+      @for (filter of reviewFilters; track filter.label) {
+        <button class="chip" type="button" [class.active]="reviewFilter() === filter.value" (click)="loadReviews(filter.value)">{{ filter.label }}</button>
+      }
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Product</th><th>Customer</th><th>Rating</th><th>Comment</th><th>Date</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+        @for (review of reviews(); track review.id) {
+          <tr>
+            <td><strong>{{ review.product }}</strong></td>
+            <td class="small">{{ review.customer }}</td>
+            <td class="stars">{{ '★'.repeat(review.rating) }}</td>
+            <td class="small" style="max-width: 320px">{{ review.comment }}</td>
+            <td class="small">{{ review.createdAt | date: 'dd MMM yy' }}</td>
+            <td><span class="badge" [class.green]="review.status === 'Approved'" [class.amber]="review.status === 'Pending'" [class.red]="review.status === 'Rejected'">{{ review.status }}</span></td>
+            <td class="actions">
+              @if (auth.has('offers.manage')) {
+                <button class="btn ghost sm" type="button" (click)="moderate(review, 'Approved')">Publish</button>
+                <button class="btn ghost sm" type="button" (click)="moderate(review, 'Rejected')">Hide</button>
+              }
+            </td>
+          </tr>
+        }
+        @if (reviews().length === 0) {
+          <tr><td colspan="7" class="muted small">No reviews in this view.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}
+
+@if (tab() === 'Enquiries') {
+  <div class="spread">
+    <span class="small muted">{{ enquiries().length }} enquiries</span>
+    <button class="btn outline sm" type="button" (click)="loadEnquiries()">Refresh</button>
+  </div>
+
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Customer</th><th>Contact</th><th>Message</th><th>Date</th><th>Status</th></tr></thead>
+      <tbody>
+        @for (enquiry of enquiries(); track enquiry.id) {
+          <tr>
+            <td><strong>{{ enquiry.name }}</strong></td>
+            <td class="small">{{ enquiry.phone }}<div class="tiny muted">{{ enquiry.email }}</div></td>
+            <td class="small" style="max-width: 360px">{{ enquiry.message }}</td>
+            <td class="small">{{ enquiry.createdAt | date: 'dd MMM yy' }}</td>
+            <td>
+              <select class="select" style="min-width: 130px" [ngModel]="enquiry.status" (ngModelChange)="setEnquiryStatus(enquiry, $event)">
+                <option value="New">New</option>
+                <option value="InProgress">In progress</option>
+                <option value="Closed">Closed</option>
+              </select>
+            </td>
+          </tr>
+        }
+        @if (enquiries().length === 0) {
+          <tr><td colspan="5" class="muted small">No enquiries yet.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}
+
+@if (showBannerForm()) {
+  <div class="modal-backdrop" (click)="showBannerForm.set(false)">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <h3>{{ bannerId() ? 'Edit banner' : 'New banner' }}</h3>
+      <form (submit)="saveBanner($event)">
+        <div class="field"><label for="title">Title</label><input id="title" class="input" name="title" [(ngModel)]="bannerModel.title" /></div>
+        <div class="field"><label for="subtitle">Subtitle</label><input id="subtitle" class="input" name="subtitle" [(ngModel)]="bannerModel.subtitle" /></div>
+        <div class="field"><label for="desktopImage">Desktop image URL</label><input id="desktopImage" class="input" name="desktopImage" [(ngModel)]="bannerModel.desktopImageUrl" /></div>
+        <div class="field"><label for="mobileImage">Mobile image URL</label><input id="mobileImage" class="input" name="mobileImage" [(ngModel)]="bannerModel.mobileImageUrl" /></div>
+        <div class="form-grid">
+          <div class="field"><label for="ctaLabel">CTA label</label><input id="ctaLabel" class="input" name="ctaLabel" [(ngModel)]="bannerModel.ctaLabel" /></div>
+          <div class="field"><label for="ctaUrl">CTA URL</label><input id="ctaUrl" class="input" name="ctaUrl" [(ngModel)]="bannerModel.ctaUrl" /></div>
+          <div class="field"><label for="order">Display order</label><input id="order" class="input" type="number" name="order" [(ngModel)]="bannerModel.displayOrder" /></div>
+          <div class="field">
+            <label>Status</label>
+            <label class="checkbox"><input type="checkbox" name="active" [(ngModel)]="bannerModel.isActive" /> Active</label>
+          </div>
+        </div>
+        <div class="row" style="justify-content: flex-end">
+          <button class="btn ghost sm" type="button" (click)="showBannerForm.set(false)">Cancel</button>
+          <button class="btn sm" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save banner' }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

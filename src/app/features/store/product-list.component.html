@@ -1,0 +1,119 @@
+<section class="section" style="padding-bottom: 0">
+  <div class="container">
+    <nav class="breadcrumb">
+      <a routerLink="/">Home</a><span>/</span>
+      @if (categoryName()) {
+        <a [routerLink]="['/category', slug()]">{{ categoryName() }}</a>
+      } @else {
+        <span>Products</span>
+      }
+    </nav>
+
+    <div class="spread" style="align-items: flex-end">
+      <div>
+        <h1 style="text-transform: capitalize">{{ categoryName() || (search() ? 'Search results' : 'All products') }}</h1>
+        <p class="muted small">
+          {{ total() }} product{{ total() === 1 ? '' : 's' }}
+          @if (search()) { for “{{ search() }}” }
+        </p>
+      </div>
+      <div class="row">
+        <button class="btn outline sm mobile-filter" type="button" (click)="drawerOpen.set(!drawerOpen())">
+          Filters
+        </button>
+        <label class="field" style="margin: 0">
+          <span class="hint">Sort by</span>
+          <select class="select" [value]="sort()" (change)="setSort($any($event.target).value)">
+            <option value="featured">Featured</option>
+            <option value="price-asc">Price: low to high</option>
+            <option value="price-desc">Price: high to low</option>
+            <option value="newest">Newest</option>
+            <option value="name">Name A–Z</option>
+          </select>
+        </label>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" style="padding-top: 1.2rem">
+  <div class="container">
+    <div class="listing-layout">
+      <aside class="card panel filters" [class.drawer-open]="drawerOpen()">
+        <div class="spread">
+          <h3 style="margin: 0">Filters</h3>
+          <button class="linklike" type="button" (click)="clearFilters()">Clear all</button>
+        </div>
+
+        <div class="filter-group">
+          <h4>Category</h4>
+          <div class="chips">
+            <button class="chip" [class.active]="!slug()" type="button" (click)="setCategory(null)">All</button>
+            @for (category of categories(); track category.id) {
+              <button class="chip" [class.active]="slug() === category.slug" type="button" (click)="setCategory(category.slug)">
+                {{ category.name }}
+              </button>
+            }
+          </div>
+        </div>
+
+        <div class="filter-group">
+          <h4>Pack size</h4>
+          <div class="chips">
+            <button class="chip" [class.active]="!size()" type="button" (click)="setSize(null)">Any</button>
+            @for (option of sizes; track option) {
+              <button class="chip" [class.active]="size() === option" type="button" (click)="setSize(option)">{{ option }}</button>
+            }
+          </div>
+        </div>
+
+        <div class="filter-group">
+          <h4>Price</h4>
+          <div class="chips">
+            <button class="chip" [class.active]="minPrice() === null && maxPrice() === null" type="button" (click)="setPrice(null, null)">Any</button>
+            <button class="chip" [class.active]="minPrice() === 0 && maxPrice() === 300" type="button" (click)="setPrice(0, 300)">Under ₹300</button>
+            <button class="chip" [class.active]="minPrice() === 300 && maxPrice() === 700" type="button" (click)="setPrice(300, 700)">₹300–700</button>
+            <button class="chip" [class.active]="minPrice() === 700 && maxPrice() === null" type="button" (click)="setPrice(700, null)">Above ₹700</button>
+          </div>
+        </div>
+
+        <div class="filter-group">
+          <label class="checkbox">
+            <input type="checkbox" [checked]="inStock()" (change)="setInStock($any($event.target).checked)" />
+            In stock only
+          </label>
+        </div>
+
+        <button class="btn sm mobile-filter" type="button" (click)="drawerOpen.set(false)">Show {{ total() }} products</button>
+      </aside>
+
+      <div>
+        @if (loading()) {
+          <div class="loading"><span class="spinner"></span> Loading products…</div>
+        } @else if (products().length === 0) {
+          <div class="empty">
+            <h3>No products match those filters</h3>
+            <p>Try removing a filter or searching for a different oil.</p>
+            <button class="btn outline sm" type="button" (click)="clearFilters()">Clear filters</button>
+          </div>
+        } @else {
+          <div class="product-grid">
+            @for (product of products(); track product.id) {
+              <app-product-card [product]="product" />
+            }
+          </div>
+
+          @if (pages().length > 1) {
+            <nav class="pagination" aria-label="Pagination">
+              <button type="button" [disabled]="page() === 1" (click)="goToPage(page() - 1)">‹</button>
+              @for (p of pages(); track p) {
+                <button type="button" [class.active]="p === page()" (click)="goToPage(p)">{{ p }}</button>
+              }
+              <button type="button" [disabled]="page() === pages().length" (click)="goToPage(page() + 1)">›</button>
+            </nav>
+          }
+        }
+      </div>
+    </div>
+  </div>
+</section>

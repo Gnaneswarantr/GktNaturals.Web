@@ -1,0 +1,136 @@
+<div class="spread">
+  <div>
+    <h2 style="margin: 0">Staff &amp; roles</h2>
+    <p class="muted small" style="margin: 0">Permissions are enforced by the API, not only by the menu.</p>
+  </div>
+  @if (auth.has('users.manage')) {
+    <button class="btn sm" type="button" (click)="startUser()">Add staff member</button>
+  }
+</div>
+
+<div class="split">
+  <div>
+    <div class="card panel">
+      <h3 style="margin-top: 0">Staff</h3>
+      <div class="table-wrap">
+        <table class="table" style="min-width: 560px">
+          <thead><tr><th>Name</th><th>Login</th><th>Role</th><th>Last login</th><th>Status</th><th></th></tr></thead>
+          <tbody>
+            @for (user of users(); track user.id) {
+              <tr>
+                <td><strong>{{ user.fullName }}</strong><div class="tiny muted">{{ user.mobile }}</div></td>
+                <td class="small">{{ user.email || user.mobile }}</td>
+                <td><span class="badge blue">{{ user.role }}</span></td>
+                <td class="small">{{ user.lastLoginAt ? (user.lastLoginAt | date: 'dd MMM yy, HH:mm') : 'Never' }}</td>
+                <td><span class="badge" [class.green]="user.isActive" [class.red]="!user.isActive">{{ user.isActive ? 'Active' : 'Inactive' }}</span></td>
+                <td class="actions">
+                  @if (auth.has('users.manage')) {
+                    <button class="btn ghost sm" type="button" (click)="editUser(user)">Edit</button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card panel" style="margin-top: 1rem">
+      <div class="spread">
+        <h3 style="margin: 0">Roles</h3>
+        @if (auth.has('users.manage')) {
+          <button class="btn outline sm" type="button" (click)="startRole()">New role</button>
+        }
+      </div>
+      <div class="stack" style="margin-top: 0.8rem; gap: 0.6rem">
+        @for (role of roles(); track role.id) {
+          <div class="spread">
+            <div>
+              <strong>{{ role.name }}</strong>
+              <div class="tiny muted">{{ role.permissions.length }} permissions · {{ role.userCount }} user{{ role.userCount === 1 ? '' : 's' }}</div>
+            </div>
+            @if (auth.has('users.manage')) {
+              <button class="btn ghost sm" type="button" (click)="editRole(role)">Edit</button>
+            }
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+
+  <div class="card panel">
+    <h3 style="margin-top: 0">Permission catalogue</h3>
+    <div class="stack" style="gap: 0.7rem">
+      @for (group of permissionGroups(); track group.module) {
+        <div>
+          <div class="tiny muted" style="text-transform: uppercase; letter-spacing: 0.08em">{{ group.module }}</div>
+          <div class="small">{{ group.keys.join(' · ') }}</div>
+        </div>
+      }
+    </div>
+  </div>
+</div>
+
+@if (showUserForm()) {
+  <div class="modal-backdrop" (click)="showUserForm.set(false)">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <h3>{{ userId() ? 'Edit staff member' : 'Add staff member' }}</h3>
+      <form (submit)="saveUser($event)">
+        <div class="form-grid">
+          <div class="field"><label for="fullName">Full name</label><input id="fullName" class="input" name="fullName" [(ngModel)]="userModel.fullName" /></div>
+          <div class="field"><label for="mobile">Mobile</label><input id="mobile" class="input" name="mobile" [(ngModel)]="userModel.mobile" maxlength="10" /></div>
+          <div class="field"><label for="email">Email</label><input id="email" class="input" name="email" [(ngModel)]="userModel.email" /></div>
+          <div class="field">
+            <label for="role">Role</label>
+            <select id="role" class="select" name="role" [(ngModel)]="userModel.roleId">
+              <option [ngValue]="0">Choose a role</option>
+              @for (role of roles(); track role.id) { <option [ngValue]="role.id">{{ role.name }}</option> }
+            </select>
+          </div>
+          <div class="field full">
+            <label for="password">{{ userId() ? 'New password (optional)' : 'Password' }}</label>
+            <input id="password" class="input" type="password" name="password" [(ngModel)]="userModel.password" />
+          </div>
+        </div>
+        <label class="checkbox"><input type="checkbox" name="active" [(ngModel)]="userModel.isActive" /> Active</label>
+        <div class="row" style="justify-content: flex-end; margin-top: 0.8rem">
+          <button class="btn ghost sm" type="button" (click)="showUserForm.set(false)">Cancel</button>
+          <button class="btn sm" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save staff member' }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+@if (showRoleForm()) {
+  <div class="modal-backdrop" (click)="showRoleForm.set(false)">
+    <div class="modal" style="width: min(680px, 100%)" (click)="$event.stopPropagation()">
+      <h3>{{ roleId() ? 'Edit role' : 'New role' }}</h3>
+      <form (submit)="saveRole($event)">
+        <div class="form-grid">
+          <div class="field"><label for="roleName">Name</label><input id="roleName" class="input" name="roleName" [(ngModel)]="roleModel.name" /></div>
+          <div class="field"><label for="roleDescription">Description</label><input id="roleDescription" class="input" name="roleDescription" [(ngModel)]="roleModel.description" /></div>
+        </div>
+
+        <div class="stack" style="gap: 0.8rem; max-height: 340px; overflow-y: auto">
+          @for (group of permissionGroups(); track group.module) {
+            <div>
+              <div class="tiny muted" style="text-transform: uppercase; letter-spacing: 0.08em">{{ group.module }}</div>
+              @for (permission of group.permissions; track permission.key) {
+                <label class="checkbox" style="margin: 0.15rem 0">
+                  <input type="checkbox" [checked]="hasPermission(permission.key)" (change)="togglePermission(permission.key, $any($event.target).checked)" />
+                  {{ permission.description }}
+                </label>
+              }
+            </div>
+          }
+        </div>
+
+        <div class="row" style="justify-content: flex-end; margin-top: 0.8rem">
+          <button class="btn ghost sm" type="button" (click)="showRoleForm.set(false)">Cancel</button>
+          <button class="btn sm" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save role' }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

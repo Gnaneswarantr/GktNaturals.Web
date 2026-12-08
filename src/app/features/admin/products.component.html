@@ -1,0 +1,79 @@
+<div class="spread">
+  <div>
+    <h2 style="margin: 0">Products</h2>
+    <p class="muted small" style="margin: 0">Every sellable pack size has its own SKU, price and stock.</p>
+  </div>
+  @if (auth.has('catalog.manage')) {
+    <a class="btn sm" routerLink="/admin/products/new">New product</a>
+  }
+</div>
+
+<div class="toolbar">
+  <input class="input" placeholder="Search name or SKU" [(ngModel)]="search" (keyup.enter)="load(1)" />
+  <select class="select" [(ngModel)]="categoryId" (change)="load(1)">
+    <option [ngValue]="null">All categories</option>
+    @for (category of categories(); track category.id) {
+      <option [ngValue]="category.id">{{ category.name }}</option>
+    }
+  </select>
+  <select class="select" [(ngModel)]="active" (change)="load(1)">
+    <option [ngValue]="null">All statuses</option>
+    <option [ngValue]="true">Active</option>
+    <option [ngValue]="false">Inactive</option>
+  </select>
+  <button class="btn outline sm" type="button" (click)="load(1)">Search</button>
+</div>
+
+@if (loading()) {
+  <div class="loading"><span class="spinner"></span> Loading products…</div>
+} @else {
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Product</th><th>Category</th><th>Variants</th><th class="num">From</th><th class="num">Stock</th><th>Status</th><th></th></tr>
+      </thead>
+      <tbody>
+        @for (product of products(); track product.id) {
+          <tr>
+            <td>
+              <div class="row" style="gap: 0.6rem">
+                @if (product.imageUrl) {
+                  <img class="thumb" [src]="product.imageUrl" [alt]="product.name" />
+                }
+                <div>
+                  <strong>{{ product.name }}</strong>
+                  <div class="tiny muted">{{ product.slug }}</div>
+                </div>
+              </div>
+            </td>
+            <td class="small">{{ product.categoryName }}</td>
+            <td>{{ product.variantCount }}</td>
+            <td class="num">{{ product.minPrice | currency: 'INR' : 'symbol' : '1.0-0' }}</td>
+            <td class="num">{{ product.totalStock }}</td>
+            <td>
+              <span class="badge" [class.green]="product.isActive" [class.red]="!product.isActive">{{ product.isActive ? 'Active' : 'Inactive' }}</span>
+              @if (product.isFeatured) { <span class="badge gold">Featured</span> }
+            </td>
+            <td class="actions">
+              <a class="btn ghost sm" [routerLink]="['/admin/products', product.id, 'edit']">Edit</a>
+              @if (product.isActive && auth.has('catalog.manage')) {
+                <button class="btn ghost sm" type="button" (click)="deactivate(product)">Deactivate</button>
+              }
+            </td>
+          </tr>
+        }
+        @if (products().length === 0) {
+          <tr><td colspan="7" class="muted small">No products match these filters.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  @if (pages().length > 1) {
+    <nav class="pagination">
+      @for (p of pages(); track p) {
+        <button type="button" [class.active]="p === page()" (click)="load(p)">{{ p }}</button>
+      }
+    </nav>
+  }
+}

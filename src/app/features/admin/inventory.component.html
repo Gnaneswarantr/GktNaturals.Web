@@ -1,0 +1,130 @@
+<div class="spread">
+  <div>
+    <h2 style="margin: 0">Inventory</h2>
+    <p class="muted small" style="margin: 0">Stock is tracked per pack size; every adjustment is recorded with an operator and reason.</p>
+  </div>
+  <button class="btn outline sm" type="button" (click)="loadHistory()">Refresh history</button>
+</div>
+
+@if (loading()) {
+  <div class="loading"><span class="spinner"></span> Loading stock…</div>
+} @else if (inventory(); as data) {
+  <div class="grid-4">
+    <div class="kpi"><div class="kpi-label">Active SKUs</div><div class="kpi-value">{{ data.summary.totalSkus }}</div></div>
+    <div class="kpi"><div class="kpi-label">On hand</div><div class="kpi-value">{{ data.summary.onHand }}</div></div>
+    <div class="kpi"><div class="kpi-label">Low stock</div><div class="kpi-value">{{ data.summary.lowStock }}</div></div>
+    <div class="kpi"><div class="kpi-label">Out of stock</div><div class="kpi-value">{{ data.summary.outOfStock }}</div></div>
+  </div>
+
+  <div class="toolbar">
+    <input class="input" placeholder="Search product or SKU" [(ngModel)]="search" (keyup.enter)="load(1)" />
+    <label class="checkbox"><input type="checkbox" [(ngModel)]="lowStockOnly" (change)="load(1)" /> Low stock only</label>
+    <button class="btn outline sm" type="button" (click)="load(1)">Search</button>
+  </div>
+
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Product</th><th>SKU</th><th>Size</th><th class="num">On hand</th><th class="num">Reserved</th><th class="num">Available</th><th class="num">Reorder</th><th>Status</th><th></th></tr>
+      </thead>
+      <tbody>
+        @for (row of data.items; track row.variantId) {
+          <tr>
+            <td><strong>{{ row.productName }}</strong><div class="tiny muted">{{ row.categoryName }}</div></td>
+            <td class="small">{{ row.sku }}</td>
+            <td>{{ row.size }}</td>
+            <td class="num">{{ row.stockQuantity }}</td>
+            <td class="num">{{ row.reservedQuantity }}</td>
+            <td class="num">{{ row.availableStock }}</td>
+            <td class="num">{{ row.reorderLevel }}</td>
+            <td>
+              @if (row.availableStock <= 0) {
+                <span class="badge red">Out</span>
+              } @else if (row.availableStock <= row.reorderLevel) {
+                <span class="badge amber">Low</span>
+              } @else {
+                <span class="badge green">Healthy</span>
+              }
+            </td>
+            <td class="actions">
+              @if (auth.has('inventory.manage')) {
+                <button class="btn ghost sm" type="button" (click)="startAdjust(row)">Adjust</button>
+                <button class="btn ghost sm" type="button" (click)="filterHistory(row)">History</button>
+              }
+            </td>
+          </tr>
+        }
+        @if (data.items.length === 0) {
+          <tr><td colspan="9" class="muted small">No SKUs match these filters.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  @if (pages().length > 1) {
+    <nav class="pagination">
+      @for (p of pages(); track p) {
+        <button type="button" [class.active]="p === page()" (click)="load(p)">{{ p }}</button>
+      }
+    </nav>
+  }
+
+  <div class="card panel">
+    <div class="spread">
+      <h3 style="margin: 0">Recent movements</h3>
+      <span class="small muted">{{ historyLabel() }}</span>
+    </div>
+    @if (history().length === 0) {
+      <p class="muted small">No stock movements recorded yet.</p>
+    } @else {
+      <div class="table-wrap" style="margin-top: 0.8rem">
+        <table class="table" style="min-width: 720px">
+          <thead><tr><th>Date</th><th>SKU</th><th>Product</th><th>Movement</th><th class="num">Qty</th><th class="num">Balance</th><th>Reference</th></tr></thead>
+          <tbody>
+            @for (movement of history(); track movement.date + movement.sku + movement.quantity) {
+              <tr>
+                <td class="small">{{ movement.date | date: 'dd MMM yy, HH:mm' }}</td>
+                <td class="small">{{ movement.sku }}</td>
+                <td class="small">{{ movement.productName }}</td>
+                <td><span class="badge" [class.green]="movement.quantity > 0" [class.amber]="movement.quantity < 0">{{ movement.type }}</span></td>
+                <td class="num" [style.color]="movement.quantity < 0 ? 'var(--danger)' : 'var(--green)'">{{ movement.quantity > 0 ? '+' : '' }}{{ movement.quantity }}</td>
+                <td class="num">{{ movement.balanceAfter }}</td>
+                <td class="small muted">{{ movement.reference }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+}
+
+@if (adjustRow()) {
+  <div class="modal-backdrop" (click)="adjustRow.set(null)">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <h3>Adjust stock</h3>
+      <p class="small muted">{{ adjustRow()!.productName }} · {{ adjustRow()!.sku }} · {{ adjustRow()!.size }}</p>
+      <form (submit)="adjust($event)">
+        <div class="field">
+          <label for="movementType">Movement</label>
+          <select id="movementType" class="select" name="movementType" [(ngModel)]="adjustment.movementType">
+            <option value="Receipt">Receipt (stock in)</option>
+            <option value="Adjustment">Adjustment (signed)</option>
+            <option value="Release">Release (cancel/return)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="quantity">Quantity</label>
+          <input id="quantity" class="input" type="number" name="quantity" [(ngModel)]="adjustment.quantity" />
+          <span class="hint">Use a negative number with Adjustment to reduce stock.</span>
+        </div>
+        <div class="field"><label for="reason">Reason</label><input id="reason" class="input" name="reason" [(ngModel)]="adjustment.reason" placeholder="Supplier delivery, damage, stock take" /></div>
+        <div class="field"><label for="reference">Reference</label><input id="reference" class="input" name="reference" [(ngModel)]="adjustment.reference" placeholder="Invoice or batch number" /></div>
+        <div class="row" style="justify-content: flex-end">
+          <button class="btn ghost sm" type="button" (click)="adjustRow.set(null)">Cancel</button>
+          <button class="btn sm" type="submit" [disabled]="adjusting()">{{ adjusting() ? 'Saving…' : 'Apply adjustment' }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

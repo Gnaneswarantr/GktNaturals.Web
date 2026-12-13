@@ -37,7 +37,7 @@
               {{ order.status }}
             </span>
             <span class="badge" [class.green]="order.paymentStatus === 'Paid'" [class.amber]="order.paymentStatus === 'Pending'">{{ order.paymentStatus }}</span>
-            <span class="badge">{{ order.paymentMethod === 'Cod' ? 'COD' : 'UPI' }}</span>
+            <span class="badge">{{ order.paymentMethod === 'Cod' ? 'COD' : (order.paymentMethod === 'WhatsApp' ? 'UPI / WhatsApp' : 'UPI') }}</span>
           </div>
         </a>
       }

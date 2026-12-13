@@ -43,7 +43,7 @@
             <td class="small">{{ order.placedAt | date: 'dd MMM yy, HH:mm' }}</td>
             <td class="num">{{ order.itemCount }}</td>
             <td>
-              <div class="small">{{ order.paymentMethod === 'Cod' ? 'COD' : 'UPI' }}</div>
+              <div class="small">{{ order.paymentMethod === 'Cod' ? 'COD' : (order.paymentMethod === 'WhatsApp' ? 'UPI / WhatsApp' : 'UPI') }}</div>
               <span class="badge" [class.green]="order.paymentStatus === 'Paid'" [class.amber]="order.paymentStatus === 'Pending'" [class.red]="order.paymentStatus === 'Failed'">{{ order.paymentStatus }}</span>
             </td>
             <td>

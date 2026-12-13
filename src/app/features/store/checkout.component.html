@@ -110,6 +110,14 @@
               </label>
             }
 
+            <label class="pay-option" [class.active]="paymentMethod() === 'WhatsApp'">
+              <input type="radio" name="payment" value="WhatsApp" [checked]="paymentMethod() === 'WhatsApp'" (change)="paymentMethod.set('WhatsApp')" />
+              <div>
+                <strong>UPI / WhatsApp</strong>
+                <div class="muted small">Place the order and continue on WhatsApp to confirm and pay.</div>
+              </div>
+            </label>
+
             <div class="row" style="margin-top: 1.4rem; justify-content: space-between">
               <button class="btn ghost sm" type="button" (click)="step.set(1)">← Back</button>
               <button class="btn" type="button" [disabled]="codLimitExceeded()" (click)="step.set(3)">Review order</button>
@@ -140,7 +148,7 @@
             </div>
 
             <div class="divider-line"></div>
-            <div class="summary-row"><span>Payment method</span><span>{{ paymentMethod() === 'Cod' ? 'Cash on Delivery' : 'UPI' }}</span></div>
+            <div class="summary-row"><span>Payment method</span><span>{{ paymentMethod() === 'Cod' ? 'Cash on Delivery' : (paymentMethod() === 'WhatsApp' ? 'UPI / WhatsApp' : 'UPI') }}</span></div>
             <div class="summary-row"><span>Items</span><span>{{ cart.cart()!.itemCount }}</span></div>
 
             <div class="row" style="margin-top: 1.4rem; justify-content: space-between">
@@ -150,6 +158,8 @@
               </button>
             </div>
             <p class="hint center" style="margin-top: 0.6rem">By placing the order you agree to our <a routerLink="/page/terms">terms</a>.</p>
+
+
           }
         </div>
 

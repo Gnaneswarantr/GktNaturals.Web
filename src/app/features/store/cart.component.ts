@@ -5,6 +5,7 @@ import { Router, RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
 import { CartService } from '../../core/cart.service';
+import { Address, AddressPayload } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
 
 @Component({
@@ -21,7 +22,11 @@ export class CartPageComponent implements OnInit {
 
   protected readonly loading = signal(true);
   protected readonly busy = signal(false);
+  protected readonly whatsappNumber = signal('917548833808');
+  protected readonly defaultAddress = signal<Address | null>(null);
+  protected readonly showWaAddressForm = signal(false);
   protected couponCode = '';
+  protected waAddress = { recipientName: '', phone: '', line1: '', line2: '', landmark: '', city: '', state: '', pincode: '' };
 
   ngOnInit(): void {
     this.api.cart(this.cart.pincode()).subscribe({
@@ -32,6 +37,110 @@ export class CartPageComponent implements OnInit {
       },
       error: () => this.loading.set(false),
     });
+
+    this.api.storeInfo().subscribe({
+      next: (response) => {
+        const number = response.values['WhatsAppNumber'];
+        if (number) this.whatsappNumber.set(number);
+      },
+      error: () => undefined,
+    });
+
+    if (this.auth.isSignedIn()) {
+      this.api.addresses().subscribe({
+        next: (addresses) => {
+          const preferred = addresses.find((a) => a.isDefault) ?? addresses[0] ?? null;
+          this.defaultAddress.set(preferred);
+          if (preferred && !this.cart.pincode()) this.cart.setPincode(preferred.pincode);
+        },
+        error: () => undefined,
+      });
+    }
+  }
+
+  protected whatsappOrderUrl(): string {
+    const cart = this.cart.cart();
+    if (!cart) return 'https://wa.me/' + this.whatsappNumber();
+    const lines: string[] = [];
+    lines.push('Hello GKT Naturals, I would like to place an order.');
+    lines.push('');
+    lines.push('Products:');
+    cart.items.forEach((item, index) => {
+      lines.push(`${index + 1}. ${item.name} - ${item.size} x ${item.quantity} = Rs. ${item.lineTotal}`);
+    });
+    lines.push('');
+    lines.push('Delivery details:');
+    const address = this.defaultAddress();
+    if (address) {
+      lines.push(`${address.recipientName}`);
+      lines.push(`${address.line1}${address.line2 ? ', ' + address.line2 : ''}`);
+      if (address.landmark) lines.push(`Landmark: ${address.landmark}`);
+      lines.push(`${address.city}, ${address.state} - ${address.pincode}`);
+      lines.push(`Phone: ${address.phone}`);
+    } else {
+      lines.push(`PIN code: ${this.cart.pincode() ?? 'Not set'}`);
+    }
+    lines.push('');
+    lines.push('Price summary:');
+    lines.push(`Subtotal: Rs. ${cart.subTotal}`);
+    if (cart.discountTotal > 0) {
+      lines.push(`Discount${cart.couponCode ? ' (' + cart.couponCode + ')' : ''}: -Rs. ${cart.discountTotal}`);
+    }
+    lines.push(`Delivery: Rs. ${cart.deliveryFee}`);
+    lines.push(`GST: Rs. ${cart.taxTotal}`);
+    lines.push(`Total: Rs. ${cart.grandTotal}`);
+    lines.push('');
+    lines.push('Please confirm and share the delivery address and payment details.');
+    return 'https://wa.me/' + this.whatsappNumber() + '?text=' + encodeURIComponent(lines.join('\n'));
+  }
+
+  protected orderOnWhatsApp(): void {
+    if (this.defaultAddress()) {
+      window.open(this.whatsappOrderUrl(), '_blank', 'noopener');
+      return;
+    }
+    if (this.cart.pincode() && !this.waAddress.pincode) this.waAddress.pincode = this.cart.pincode()!;
+    this.showWaAddressForm.set(true);
+  }
+
+  protected submitWaAddress(event: Event): void {
+    event.preventDefault();
+    const a = this.waAddress;
+    const address: Address = {
+      id: 0,
+      recipientName: a.recipientName,
+      phone: a.phone,
+      line1: a.line1,
+      line2: a.line2 || null,
+      landmark: a.landmark || null,
+      city: a.city,
+      state: a.state,
+      pincode: a.pincode,
+      isDefault: true,
+    };
+    this.defaultAddress.set(address);
+    this.showWaAddressForm.set(false);
+
+    if (this.auth.isSignedIn()) {
+      const payload: AddressPayload = {
+        recipientName: a.recipientName,
+        phone: a.phone,
+        line1: a.line1,
+        line2: a.line2 || null,
+        landmark: a.landmark || null,
+        city: a.city,
+        state: a.state,
+        pincode: a.pincode,
+        isDefault: true,
+      };
+      this.api.createAddress(payload).subscribe({
+        next: (saved) => this.defaultAddress.set(saved),
+        error: () => undefined,
+      });
+    }
+
+    this.cart.setPincode(a.pincode);
+    window.open(this.whatsappOrderUrl(), '_blank', 'noopener');
   }
 
   protected freeDeliveryProgress(): number {

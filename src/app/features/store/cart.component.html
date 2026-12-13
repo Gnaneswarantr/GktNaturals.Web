@@ -8,7 +8,7 @@
     } @else if (!cart.cart() || cart.cart()!.items.length === 0) {
       <div class="empty">
         <h3>Your basket is empty</h3>
-        <p>Cold-pressed oils and ghee are waiting for you.</p>
+        <p>Natural health drinks and bath powders are waiting for you.</p>
         <a class="btn" routerLink="/products">Start shopping</a>
       </div>
     } @else {
@@ -89,6 +89,8 @@
           <button class="btn block" style="margin-top: 1rem" type="button" [disabled]="!canCheckout() || busy()" (click)="checkout()">
             Proceed to checkout
           </button>
+
+
           @if (!auth.isSignedIn()) {
             <p class="hint center" style="margin-top: 0.6rem">You will be asked to sign in or create an account.</p>
           }
@@ -96,4 +98,5 @@
       </div>
     }
   </div>
+
 </section>

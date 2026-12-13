@@ -20,7 +20,7 @@
           <div class="row" style="justify-content: center; gap: 0.5rem">
             <span class="badge" [class.green]="value.status === 'Delivered'" [class.amber]="value.status !== 'Delivered'">{{ value.status }}</span>
             <span class="badge" [class.green]="value.paymentStatus === 'Paid'" [class.amber]="value.paymentStatus !== 'Paid'">{{ value.paymentStatus }}</span>
-            <span class="badge blue">{{ value.paymentMethod === 'Cod' ? 'Cash on Delivery' : 'UPI' }}</span>
+            <span class="badge blue">{{ value.paymentMethod === 'Cod' ? 'Cash on Delivery' : (value.paymentMethod === 'WhatsApp' ? 'UPI / WhatsApp' : 'UPI') }}</span>
           </div>
 
           @if (value.paymentMethod === 'Upi' && value.paymentStatus !== 'Paid') {
@@ -40,6 +40,16 @@
               } @else {
                 <button class="btn sm gold" type="button" (click)="payNow()" [disabled]="checking()">Pay with UPI</button>
               }
+            </div>
+          }
+
+          @if (value.paymentMethod === 'WhatsApp') {
+            <div class="alert info" style="margin-top: 1.2rem; text-align: left">
+              <strong>Continue on WhatsApp</strong>
+              <p class="small" style="margin: 0.3rem 0">
+                Send your order details to WhatsApp to confirm and pay.
+              </p>
+              <a class="btn sm gold" [href]="whatsappOrderUrl()" target="_blank" rel="noopener">Open WhatsApp</a>
             </div>
           }
 

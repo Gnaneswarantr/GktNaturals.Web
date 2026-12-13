@@ -4,7 +4,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { CartService } from '../../core/cart.service';
-import { Address, AddressPayload, Serviceability } from '../../core/models';
+import { Address, AddressPayload, OrderDetail, Serviceability } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
 
 @Component({
@@ -28,10 +28,11 @@ export class CheckoutComponent implements OnInit {
   protected readonly selectedAddressId = signal<number | null>(null);
   protected readonly serviceability = signal<Serviceability | null>(null);
   protected readonly showAddressForm = signal(false);
-  protected readonly paymentMethod = signal<'Upi' | 'Cod'>('Upi');
+  protected readonly paymentMethod = signal<'Upi' | 'Cod' | 'WhatsApp'>('Upi');
   protected readonly upiEnabled = signal(true);
   protected readonly codEnabled = signal(true);
   protected readonly codMax = signal(10000);
+  protected readonly whatsappNumber = signal('917548833808');
 
   protected readonly addressForm = this.fb.nonNullable.group({
     recipientName: ['', Validators.required],
@@ -62,6 +63,7 @@ export class CheckoutComponent implements OnInit {
         this.upiEnabled.set(values['UpiEnabled'] !== 'false');
         this.codEnabled.set(values['CodEnabled'] !== 'false');
         this.codMax.set(Number(values['CodMaxAmount'] || 10000));
+        if (values['WhatsAppNumber']) this.whatsappNumber.set(values['WhatsAppNumber']);
         if (!this.upiEnabled()) this.paymentMethod.set('Cod');
       },
       error: () => undefined,
@@ -91,6 +93,86 @@ export class CheckoutComponent implements OnInit {
   protected codLimitExceeded(): boolean {
     const total = this.cart.cart()?.grandTotal ?? 0;
     return this.paymentMethod() === 'Cod' && total > this.codMax();
+  }
+
+  protected whatsappOrderUrl(): string {
+    const cart = this.cart.cart();
+    const address = this.selectedAddress();
+    if (!cart) return 'https://wa.me/' + this.whatsappNumber();
+    const lines: string[] = [];
+    lines.push('Hello GKT Naturals, I would like to place an order.');
+    lines.push('');
+    lines.push('Products:');
+    cart.items.forEach((item, index) => {
+      lines.push(`${index + 1}. ${item.name} - ${item.size} x ${item.quantity} = Rs. ${item.lineTotal}`);
+    });
+    lines.push('');
+    lines.push('Delivery details:');
+    if (address) {
+      lines.push(`${address.recipientName}`);
+      lines.push(`${address.line1}${address.line2 ? ', ' + address.line2 : ''}`);
+      if (address.landmark) lines.push(`Landmark: ${address.landmark}`);
+      lines.push(`${address.city}, ${address.state} - ${address.pincode}`);
+      lines.push(`Phone: ${address.phone}`);
+    } else {
+      lines.push(`PIN code: ${this.cart.pincode() ?? 'Not set'}`);
+    }
+    lines.push('');
+    lines.push('Price summary:');
+    lines.push(`Subtotal: Rs. ${cart.subTotal}`);
+    if (cart.discountTotal > 0) {
+      lines.push(`Discount${cart.couponCode ? ' (' + cart.couponCode + ')' : ''}: -Rs. ${cart.discountTotal}`);
+    }
+    lines.push(`Delivery: Rs. ${cart.deliveryFee}`);
+    lines.push(`GST: Rs. ${cart.taxTotal}`);
+    lines.push(`Total: Rs. ${cart.grandTotal}`);
+    lines.push('');
+    lines.push(`Payment method: ${this.paymentMethod() === 'Cod' ? 'Cash on Delivery' : 'UPI'}`);
+    lines.push('Please confirm the order.');
+    return 'https://wa.me/' + this.whatsappNumber() + '?text=' + encodeURIComponent(lines.join('\n'));
+  }
+
+
+  protected orderOnWhatsApp(): void {
+    if (!this.selectedAddress()) {
+      this.step.set(1);
+      this.toast.error('Please fill your delivery address first.');
+      return;
+    }
+    window.open(this.whatsappOrderUrl(), '_blank', 'noopener');
+  }
+
+  protected whatsappOrderUrlForOrder(order: OrderDetail): string {
+    const lines: string[] = [];
+    lines.push('Hello GKT Naturals, I would like to place an order.');
+    lines.push('Order: ' + order.orderNumber);
+    lines.push('');
+    lines.push('Products:');
+    order.items.forEach((item, index) => {
+      lines.push(`${index + 1}. ${item.productName} - ${item.variantSize} x ${item.quantity} = Rs. ${item.lineTotal}`);
+    });
+    lines.push('');
+    lines.push('Delivery details:');
+    const address = order.shippingAddress;
+    lines.push(`${address.recipientName}`);
+    lines.push(`${address.line1}${address.line2 ? ', ' + address.line2 : ''}`);
+    if (address.landmark) lines.push(`Landmark: ${address.landmark}`);
+    lines.push(`${address.city}, ${address.state} - ${address.pincode}`);
+    lines.push(`Phone: ${address.phone}`);
+    lines.push('');
+    lines.push('Price summary:');
+    lines.push(`Subtotal: Rs. ${order.subTotal}`);
+    if (order.discountTotal > 0) {
+      lines.push(`Discount${order.couponCode ? ' (' + order.couponCode + ')' : ''}: -Rs. ${order.discountTotal}`);
+    }
+    lines.push(`Delivery: Rs. ${order.deliveryFee}`);
+    lines.push(`GST: Rs. ${order.taxTotal}`);
+    lines.push(`Total: Rs. ${order.grandTotal}`);
+    lines.push('');
+    lines.push('Payment method: UPI / WhatsApp');
+    lines.push('Please confirm the order.');
+    return 'https://wa.me/' + this.whatsappNumber() + '?text=' + encodeURIComponent(lines.join('\n'));
+
   }
 
   protected saveAddress(event: Event): void {
@@ -129,6 +211,8 @@ export class CheckoutComponent implements OnInit {
       return;
     }
 
+    const isWhatsApp = this.paymentMethod() === 'WhatsApp';
+
     this.placing.set(true);
     const idempotencyKey = crypto.randomUUID();
 
@@ -144,6 +228,11 @@ export class CheckoutComponent implements OnInit {
           this.placing.set(false);
           this.cart.applyCoupon(null).subscribe({ next: () => undefined, error: () => undefined });
           this.cart.cart.set(null);
+          if (isWhatsApp) {
+            // Redirect this tab to WhatsApp with the full order details.
+            window.location.href = this.whatsappOrderUrlForOrder(order);
+            return;
+          }
           void this.router.navigate(['/order', order.id]);
         },
         error: (error: any) => {

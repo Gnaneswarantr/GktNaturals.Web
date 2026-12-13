@@ -46,7 +46,7 @@ export class AdminReportsComponent implements OnInit {
         const url = URL.createObjectURL(blob);
         const anchor = document.createElement('a');
         anchor.href = url;
-        anchor.download = 'gkt-orders.csv';
+        anchor.download = 'orders.csv';
         anchor.click();
         setTimeout(() => URL.revokeObjectURL(url), 30000);
       },
